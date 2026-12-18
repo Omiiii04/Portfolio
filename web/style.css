@@ -1066,12 +1066,13 @@ nav a[aria-current],
 }
 .rampart {
   position: absolute;
-  top: 86%;
+  top: 0;
+  will-change: transform;
+  transform: translate3d(67vw, 86vh, 0) translateY(-43%);
   height: max(38vh, 20vw);
   width: max(116vw, 115vh);
-  left: 67%;
+  left: 0;
   background: url('/ledge.webp') left center / 100% 100% no-repeat;
-  translate: 0 -43%;
 }
 .rampart:after {
   content: '';

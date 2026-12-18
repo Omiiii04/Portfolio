@@ -177,6 +177,21 @@ try {
   const mouse = await browser.newPage({ viewport: { width: 1200, height: 720 } })
   await mouse.goto(url)
   await mouse.locator('.cover').waitFor()
+  await mouse.locator('.actor.ready').waitFor()
+  const platform = await mouse.locator('.rampart').boundingBox()
+  assert.ok(
+    Math.abs(platform.y + platform.height * 0.43 - 720 * 0.865) < 2,
+    'Boots must meet the rampart',
+  )
+  await mouse.evaluate(() => {
+    const cover = document.querySelector('.cover')
+    window.fades = []
+    function sample() {
+      window.fades.push(Number(cover.style.opacity))
+      if (window.fades.length < 180 && Number(cover.style.opacity) > 0) requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
   await mouse.mouse.wheel(0, 300)
   await mouse.waitForFunction(
     () =>
@@ -185,11 +200,35 @@ try {
     null,
     { timeout: 4000 },
   )
+  await mouse.waitForFunction(() => window.fades.some((n) => n > 0 && n < 1), null, { timeout: 1500 })
+  await mouse.mouse.click(300, 181)
   await mouse.waitForTimeout(80)
   await mouse.screenshot({ path: '.cache/page-turn.png' })
   await mouse.waitForFunction(() => Math.abs(scrollY - 720) <= 1, null, { timeout: 3500 })
   await mouse.mouse.wheel(0, -110)
   await mouse.waitForFunction(() => scrollY <= 1, null, { timeout: 3500 })
+  const homeReady = () =>
+    mouse.waitForFunction(
+      () => scrollY === 0 && Number(document.querySelector('.cover').style.opacity) === 1,
+      null,
+      { timeout: 3000 },
+    )
+  await homeReady()
+  // Reverse in the middle of the automatic completion, then try a burst.
+  await mouse.mouse.wheel(0, 120)
+  await mouse.waitForFunction(() => scrollY > 145, null, { timeout: 2500 })
+  await mouse.mouse.wheel(0, -165)
+  await homeReady()
+  for (let i = 0; i < 4; i++) await mouse.mouse.wheel(0, 45)
+  await mouse.waitForFunction(
+    () => scrollY === 720 && Number(document.querySelector('.projects').style.opacity) === 1,
+    null,
+    { timeout: 3000 },
+  )
+  await mouse.emulateMedia({ reducedMotion: 'reduce' })
+  await mouse.locator('nav a[href="/#main"]').click()
+  await mouse.waitForFunction(() => !scrollY && document.querySelector('.cover').style.transform === '')
+  await mouse.emulateMedia({ reducedMotion: 'no-preference' })
   await mouse.locator('nav a[href="/#work"]').click()
   await mouse.locator('.ride[data-chapter="1"]').waitFor({ timeout: 3000 })
   await mouse.locator('.command a[href="#achievements"]').click()
@@ -286,6 +325,13 @@ try {
       { timeout: 3000 },
     )
   }
+  await phone.evaluate(() => scrollTo(0, document.querySelector('#experience').offsetTop + 125))
+  await phone.waitForTimeout(850)
+  assert.equal(
+    await phone.evaluate(() => scrollY - document.querySelector('#experience').offsetTop),
+    125,
+    'Reading a long chapter should not trigger a snap',
+  )
   assert.deepEqual(errors, [])
   console.log('Portfolio browser checks passed')
 } finally {

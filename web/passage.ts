@@ -7,7 +7,7 @@ function ease(x: number) {
 }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const span = (t: number, a: number, b: number) => ease((t - a) / (b - a))
-const steps = [0.18, 0.32, 0.46, 0.6, 0.74, 1.08]
+const steps = [0.14, 0.34, 0.54, 0.74, 1.08]
 const effects: [number, string][] = [
   ...steps.map((t) => [t, 'boot'] as [number, string]),
   [1.22, 'wire'],
@@ -68,7 +68,8 @@ export function passage(root: HTMLElement) {
   function track(p: number) {
     const shot = Math.floor(p),
       t = p - shot
-    const arc = Math.sin(t * Math.PI)
+    // Zero camera velocity at a reading stop, even on a fast pass through.
+    const arc = Math.sin(t * Math.PI) ** 2
     camera.position.set(-arc * 0.95 * camera.aspect, arc * (shot === 1 ? -0.7 : 0.18), 8 - arc * 1.9)
     camera.rotation.z = arc * [0.025, -0.123, 0.076, -0.025, 0][shot]
     camera.updateMatrixWorld()
@@ -85,7 +86,7 @@ export function passage(root: HTMLElement) {
       const magnification =
         (Math.hypot(edgeX - cx, edgeY - cy) * (8 - depth) * 2 * Math.tan((camera.fov * Math.PI) / 360)) /
         h
-      const scale = magnification + arc * (0.22 + 0.13 * Math.max(w / h, h / w))
+      const scale = magnification + arc * (0.12 + Math.abs(camera.rotation.z) * Math.max(w / h, h / w))
       const angle = -camera.rotation.z
       plate.style.opacity = String(delta >= 0 ? 1 : span(t, 0.43, 0.55))
       plate.style.transform =
@@ -107,7 +108,7 @@ export function passage(root: HTMLElement) {
     if (!w) return
     const shot = Math.floor(p),
       t = p - shot
-    const travel = Math.sin(Math.PI * t)
+    const travel = Math.sin(Math.PI * t) ** 2
     const hero = 1 - span(p, 0, 0.85)
     track(p)
     if (!reduce && last >= 0 && p - last > 0 && p - last < 0.17) {
@@ -124,7 +125,7 @@ export function passage(root: HTMLElement) {
       angle = 0,
       wire = 0
     let ground = 1
-    if (p < 0.055 || p >= 3.9) {
+    if (p < 0.04 || p >= 3.96) {
       if (!reduce) {
         cel = [0, 1, 2, 3, 2, 1, 0, 0][Math.floor(performance.now() / 205) % 8]
         if (!document.hidden) timer = window.setTimeout(() => draw(position, still), 205)
@@ -134,11 +135,13 @@ export function passage(root: HTMLElement) {
       y -= h * 0.085 * travel
       size *= 1 - 0.23 * travel
       sheet = 2
-      cel = p < 0.09 ? 0 : 1
+      cel = p < 0.08 ? 0 : 1
       if (p > 0.12 && p < 0.91) {
         sheet = 1
-        cel = Math.floor((p - 0.12) * 30) % 12
-        y -= Math.abs(Math.sin((cel * Math.PI) / 6)) * size * 0.045
+        const stride = (p - 0.12) * 30
+        cel = Math.floor(stride) % 12
+        // The feet in cels 0 and 6 are on the stone.
+        y -= Math.sin((stride * Math.PI) / 6) ** 2 * size * 0.045
       } else if (p >= 0.91) {
         sheet = 0
         cel = 4
@@ -147,14 +150,18 @@ export function passage(root: HTMLElement) {
       sheet = 2
       // Compress at takeoff, coast in an arc, load the cable, then fall.
       const air = clamp((p - 1.13) / 1.53)
-      const departure = span(p, 1.07, 1.42)
-      const landing = span(p, 2.48, 2.66)
+      const departure = span(p, 1.13, 1.42)
+      const landing = span(p, 2.31, 2.6)
       ground = 1 - departure + landing
       x -= w * (portrait ? 0.2 : 0.34) * travel
       const dip = Math.sin(Math.PI * air)
-      y -= h * ((departure - landing) * 0.28 + 0.13 * Math.sin(air * 3 * Math.PI))
+      // Launch steeply, dip under the anchor, then accelerate into contact.
+      const lift = 1 - (1 - clamp((p - 1.13) / 0.39)) ** 2
+      const fall = clamp((p - 2.29) / 0.37) ** 2
+      const swing = Math.sin(Math.PI * clamp((p - 1.52) / 0.77)) ** 2
+      y -= h * (0.38 * (lift - fall) - 0.19 * swing)
       size *= 1 - 0.18 * dip
-      angle = 0.32 * Math.sin(air * 2 * Math.PI)
+      angle = 0.26 * Math.sin(air * 2 * Math.PI)
       cel =
         p < 1.22
           ? Math.min(5, Math.floor((p - 1) * 27))
@@ -174,10 +181,18 @@ export function passage(root: HTMLElement) {
                         ? 11
                         : 0
       wire = span(p, 1.22, 1.31) * (1 - span(p, 2.25, 2.37))
-    } else if (p < 3.9) {
+    } else {
       x -= w * (portrait ? 0.22 : 0.32) * travel
       cel =
-        t < 0.14 ? 4 : t < 0.74 ? 8 + (Math.floor((t - 0.14) * 15) % 4) : t < 0.79 ? 6 : t < 0.83 ? 5 : 4
+        t < 0.12
+          ? 4
+          : t < 0.8
+            ? 8 + (Math.floor(((t - 0.12) * 12) / 0.68) % 4)
+            : t < 0.87
+              ? 4
+              : t < 0.92
+                ? 5
+                : 0
       size *= 1 - 0.24 * travel
     }
     if (p > 3.7)
@@ -188,10 +203,12 @@ export function passage(root: HTMLElement) {
     )
     const platformY = floor - h * 0.085 * (shot === 0 ? travel : 0) + h * 0.45 * (1 - ground)
     // Travel across the masonry underfoot while the camera follows the runner.
-    const start = mix(homeX - 0.29 * homeSize, -w * 0.96, span(p, 0, 0.2))
-    const pan = clamp((p - 0.2) / 0.7) * w * 0.86
-    ledge.style.left = (p < 1 ? start + pan : -0.1 * w) + 'px'
-    ledge.style.top = platformY + 'px'
+    const approach = span(p, 0, 0.29)
+    const start = mix(homeX - 0.29 * homeSize, -w * 0.96, approach)
+    const pan = span(p, 0.29, 0.98) * w * 0.86
+    const walk = span(p, 3.1, 3.85) * w * 0.09
+    ledge.style.transform =
+      'translate3d(' + (start + pan + walk) + 'px,' + platformY + 'px,0) translateY(-43%)'
     ledge.style.opacity = String(ground)
     if (!ctx) return
     ctx.clearRect(0, 0, w, h)
@@ -208,6 +225,7 @@ export function passage(root: HTMLElement) {
     const oy = sheet === 0 ? (cel >= 8 ? 339 : 334) : sheet === 1 ? 341 : 348
     if (ground > 0) {
       ctx.save()
+      ctx.globalAlpha = ground * clamp(1 - (platformY - y) / size)
       ctx.translate(x, platformY)
       ctx.scale(size * 0.28, size * 0.038)
       const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
@@ -215,6 +233,25 @@ export function passage(root: HTMLElement) {
       shade.addColorStop(1, 'rgba(14,7,3,0)')
       ctx.fillStyle = shade
       ctx.fillRect(-1, -1, 2, 2)
+      ctx.restore()
+    }
+    // Parametric dust arcs rewind with the scout and never outlive a scene.
+    if (!reduce && p >= 2.66 && p < 2.96) {
+      const age = (p - 2.66) / 0.3
+      ctx.save()
+      ctx.translate(x, floor)
+      ctx.scale(size, size)
+      for (let i = 0; i < 18; i++) {
+        const seed = ((i * 7) % 19) / 19
+        const u = clamp(age * (1 + seed * 0.6))
+        const dx = (i % 2 ? 1 : -1) * (0.11 + u * (0.15 + 0.36 * seed))
+        const dy = -4 * u * (1 - u) * (0.025 + seed * 0.09)
+        ctx.globalAlpha = (1 - u) ** 2 * 0.75
+        ctx.fillStyle = i % 3 ? '#d2a96d' : '#ffe2aa'
+        ctx.beginPath()
+        ctx.ellipse(dx, dy, 0.012 + u * 0.038, 0.004 + u * 0.023, 0, 0, Math.PI * 2)
+        ctx.fill()
+      }
       ctx.restore()
     }
     ctx.save()
@@ -229,7 +266,13 @@ export function passage(root: HTMLElement) {
       ctx.lineWidth = 2.5
       ctx.beginPath()
       ctx.moveTo(sx, sy)
-      ctx.lineTo(sx + (p - 1.9) * w * 1.7 * wire, sy - h * wire * 1.5)
+      // Keep the cable endpoint in world space as the body rotates.
+      const anchorX = (p - 1.9) * w * 1.7,
+        anchorY = -h * 1.5
+      ctx.lineTo(
+        sx + (anchorX * Math.cos(angle) + anchorY * Math.sin(angle)) * wire,
+        sy + (anchorY * Math.cos(angle) - anchorX * Math.sin(angle)) * wire,
+      )
       ctx.stroke()
       ctx.lineWidth = 0.7
       ctx.strokeStyle = '#e6d5b7'
