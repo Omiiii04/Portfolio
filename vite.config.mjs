@@ -4,15 +4,5 @@ export default defineConfig({
   plugins: [react()],
   build: {
     outDir: 'dist',
-    rolldownOptions: {
-      output: {
-        codeSplitting: {
-          groups: [
-            { name: 'three-core', test: /three\.core\.js$/, priority: 10 },
-            { name: 'three', test: /[\\/]three[\\/]build[\\/]/ },
-          ],
-        },
-      },
-    },
   },
 })

@@ -33,7 +33,14 @@ if (existsSync('dist/index.html')) {
     const script = html.match(/<script[^>]*src="([^"]+)"/)[1]
     assert.ok(readFileSync('dist' + script).length > 100000)
   }
-  for (const asset of ['social.png', 'desktop-0.webp', 'Om-Apar-Resume.pdf'])
+  for (const asset of [
+    'social.png',
+    ...['sky', 'origin', 'evidence', 'route', 'lab', 'night'].flatMap((n) => [
+      n + '.webp',
+      n + '-small.webp',
+    ]),
+    'Om-Apar-Resume.pdf',
+  ])
     assert.ok(readFileSync('dist/' + asset).length > 10000)
 }
 console.log('Scenario, shared data and static output checks passed')

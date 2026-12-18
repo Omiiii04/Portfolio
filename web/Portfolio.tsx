@@ -1,169 +1,296 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDown,
-  ArrowUpRight,
   ArrowUp,
+  ArrowUpRight,
   ArrowLeft,
+  ArrowRight,
   Search,
-  ContactRound,
-  MapPin,
   Menu,
   Code2,
+  X,
+  ChevronDown,
+  Mail,
 } from 'lucide-react'
 import { PROFILE, ACHIEVEMENTS, EXPERIENCE, CERTIFICATIONS } from '../src/data/portfolio'
 import { studies, pathFor, otherWork, availability, type Study } from './work'
 import { DownloadCV, Tools, Socials, CopyEmail, nav, type Panel } from './Tools'
 import { Lab, Explorer } from './Lab'
-import { Visual } from './Visual'
+import { playStory } from './flight'
 
-function Story({ recruiter }: { recruiter: () => void }) {
-  const [claim, check] = useState('111Conflicting')
-  const [router, route] = useState('122Code')
-  function sync(index: number, flags: boolean[], target: number, label: string) {
-    if (index === 1) check(flags.map(Number).join('') + label)
-    else
-      route(
-        flags.map((online, i) => (target === i ? 1 : online ? 2 : 0)).join('') +
-          (['Code', 'Text', 'Multimodal'][target] ?? 'No worker'),
-      )
-  }
-  const skills = [
-    'PyTorch',
-    'Machine learning',
-    'FastAPI',
-    'LLMs',
-    'Python',
-    'RAG',
-    'MLOps',
-    'Docker',
-    'AI agents',
-    'NLP',
-  ]
+const chapters = [
+  ['main', 'sky', 'Introduction'],
+  ['about', 'origin', 'First experiments'],
+  ['osint', 'evidence', 'Claim verification'],
+  ['inference', 'route', 'Model routing'],
+  ['experience', 'lab', 'Experience'],
+  ['contact', 'night', 'Contact'],
+]
+const chapterNav = ['', 'About', 'Work', 'Work', 'Experience', 'Contact']
+type Detail = 'projects' | 'experience' | 'claim' | 'routing'
+
+function Details({ which, close }: { which: Detail; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = ref.current!
+    el.showModal()
+    document.body.style.overflow = 'hidden'
+    return () => {
+      el.close()
+      document.body.style.overflow = ''
+    }
+  }, [])
   return (
-    <div className="story">
-      <Visual claim={claim} router={router} />
-      <section className="hero wrap" aria-label="Introduction">
-        <div className="intro">
-          <div className="availability">
-            <i />
-            {availability}
-          </div>
-          <h1>Om Apar</h1>
-          <div className="role">
-            AI/ML Engineer
-            <svg viewBox="0 0 382 20" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M3 15Q130 -3 376 10Q252 7 124 17" />
-            </svg>
-          </div>
-          <p>
-            I build AI systems that check claims, route requests to the right model and coordinate
-            agents.
-          </p>
-          <div className="actions">
-            <a href="#work" className="btn primary">
-              Explore work <ArrowDown size={19} />
-            </a>
-            <button className="btn" onClick={recruiter}>
-              <ContactRound size={19} />
-              Recruiter view
-            </button>
-          </div>
-          <div className="meta">
-            <Socials />
-            <span className="location">
-              <MapPin size={16} /> Pune, India
-            </span>
-            <span>Class of 2027</span>
-          </div>
-        </div>
-        <div className="mobile-slot" />
-      </section>
-      <div className="tape">
-        <div className="tape-track">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} aria-hidden={i !== 0}>
-              {skills.map((s) => (
-                <span key={s}>
-                  {s}
-                  <b>✳</b>
-                </span>
+    <dialog
+      ref={ref}
+      aria-labelledby="detail-heading"
+      className="details"
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close()
+      }}
+    >
+      <div className="modal-body">
+        <button className="icon close" onClick={close} aria-label="Close">
+          <X />
+        </button>
+        <h2 id="detail-heading">
+          {
+            {
+              projects: 'More projects',
+              experience: 'Experience & education',
+              claim: 'Check a claim',
+              routing: 'Route a request',
+            }[which]
+          }
+        </h2>
+        {which === 'claim' || which === 'routing' ? (
+          <Lab study={studies[which === 'claim' ? 0 : 1]} />
+        ) : which === 'projects' ? (
+          <>
+            {otherWork.map((p) => (
+              <a key={p.name} className="project" href={p.url}>
+                <div>
+                  <h3>{p.name}</h3>
+                  <p>{p.description}</p>
+                </div>
+                <span>{p.stack}</span>
+                <ArrowUpRight />
+              </a>
+            ))}
+          </>
+        ) : (
+          <>
+            <div>
+              {EXPERIENCE.map((item, i) => (
+                <article className="history" key={item.role}>
+                  <span>{item.period}</span>
+                  <div>
+                    <h3>{item.role}</h3>
+                    <p>{item.detail}</p>
+                  </div>
+                  <strong>
+                    {['40% less deployment time', '20% training efficiency gain', '9.71/10 SGPA'][i]}
+                  </strong>
+                </article>
               ))}
             </div>
-          ))}
-        </div>
+            <div id="wins">
+              <h2>Hackathons</h2>
+              <div className="wins">
+                {ACHIEVEMENTS.map((a, i) => (
+                  <div key={a.title}>
+                    <b>{i === 1 ? 'Finalist' : a.metric}</b>
+                    <h3>{a.title}</h3>
+                    <p>{a.detail}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <h3>Certifications</h3>
+            {CERTIFICATIONS.map((c) => (
+              <p key={c.title}>
+                {c.title} · {c.issuer}
+              </p>
+            ))}
+          </>
+        )}
       </div>
-      <section id="work" className="wrap chapters" aria-label="Featured work">
-        {studies.map((study) => (
-          <Lab key={study.id} study={study} onScene={sync} />
-        ))}
-      </section>
-    </div>
+    </dialog>
   )
 }
-function More() {
+
+function Story({
+  recruiter,
+  current,
+  change,
+}: {
+  recruiter: () => void
+  current: number
+  change: (i: number) => void
+}) {
+  const [detail, show] = useState<Detail | null>(null)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => playStory(root.current!, change), [change])
+  const parts = [
+    <>
+      <h1>
+        <span>Hey, I’m</span>Om Apar<span className="period">.</span>
+      </h1>
+      <p className="role">AI/ML engineer based in Pune, India.</p>
+      <p className="byline">
+        I build systems that check claims and keep AI running when a model goes offline.
+      </p>
+      <div className="actions">
+        <a className="btn primary" href="#about">
+          Start my story <ArrowDown size={18} />
+        </a>
+        <button className="soft" onClick={recruiter}>
+          Recruiter view <ArrowUpRight size={17} />
+        </button>
+      </div>
+    </>,
+    <>
+      <span className="script">How I got here</span>
+      <h2>A passenger list and a question.</h2>
+      <p>
+        Could I predict who survived the Titanic? I tested classifiers on passenger data. Then I started
+        wondering what happens when the data itself is wrong.
+      </p>
+      <div className="actions">
+        <a className="btn primary" href={otherWork[2].url}>
+          See the notebook <ArrowUpRight size={17} />
+        </a>
+        <button className="soft" onClick={() => show('projects')}>
+          More projects <ArrowRight size={16} />
+        </button>
+      </div>
+    </>,
+    <>
+      <span className="script">Claim verification</span>
+      <h2>Three sources. Two stories.</h2>
+      <p>
+        A model can make either side sound convincing. I built a system that reads text and images,
+        weighs the evidence and decides on a verdict before an AI explains it.
+      </p>
+      <div className="actions">
+        <button className="btn primary" onClick={() => show('claim')}>
+          Try a claim <ArrowRight size={18} />
+        </button>
+        <a className="soft" href={pathFor(studies[0])}>
+          Read case study <ArrowUpRight size={17} />
+        </a>
+      </div>
+    </>,
+    <>
+      <span className="script">Distributed inference</span>
+      <h2>What if the model goes offline?</h2>
+      <p>
+        Even a good answer is useless if it never arrives. I built a router that finds the right worker
+        for a request and tries another compatible one if the first fails.
+      </p>
+      <div className="actions">
+        <button className="btn primary" onClick={() => show('routing')}>
+          Take one offline <ArrowRight size={18} />
+        </button>
+        <a className="soft" href={pathFor(studies[1])}>
+          Read case study <ArrowUpRight size={17} />
+        </a>
+      </div>
+    </>,
+    <>
+      <span className="script">Beyond the notebook</span>
+      <h2>Making it work for a team.</h2>
+      <p>
+        At AICTE–Edu Skills, I cut deployment time by 40% with Docker and CI/CD. I also reached the Smart
+        India Hackathon finals and placed in the top five at IIT Bombay’s hackathon.
+      </p>
+      <div className="actions">
+        <button className="btn primary" onClick={() => show('experience')}>
+          My experience <ArrowRight size={18} />
+        </button>
+        <button className="soft" onClick={() => show('projects')}>
+          More projects <ArrowUpRight size={17} />
+        </button>
+      </div>
+    </>,
+    <>
+      <span className="script">Back in Pune</span>
+      <h2>What shall we build next?</h2>
+      <p>
+        I graduate in 2027. I’m looking for AI/ML internships and full-time roles where I can take a
+        model from a notebook to real users.
+      </p>
+      <div className="email">
+        <a href={'mailto:' + PROFILE.email}>
+          <Mail size={20} />
+          {PROFILE.email}
+        </a>
+        <CopyEmail />
+      </div>
+      <div className="actions">
+        <DownloadCV />
+        <button className="soft" onClick={recruiter}>
+          Recruiter view <ArrowUpRight size={17} />
+        </button>
+      </div>
+    </>,
+  ]
   return (
-    <div className="wrap">
-      <section className="block" id="more" aria-label="More projects">
-        <h2>More projects</h2>
-        {otherWork.map((p) => (
-          <a key={p.name} className="project" href={p.url}>
-            <div>
-              <h3>{p.name}</h3>
-              <p>{p.description}</p>
-            </div>
-            <span>{p.stack}</span>
-            <ArrowUpRight />
-          </a>
-        ))}
-      </section>
-      <section id="experience" className="block">
-        <h2>Experience & education</h2>
-        {EXPERIENCE.map((item, i) => (
-          <article className="history" key={item.role}>
-            <span>{item.period}</span>
-            <div>
-              <h3>{item.role}</h3>
-              <p>{item.detail}</p>
-            </div>
-            <strong>
-              {['40% less deployment time', '20% training efficiency gain', '9.71/10 SGPA'][i]}
-            </strong>
-          </article>
-        ))}
-      </section>
-      <section className="block" id="wins">
-        <h2>Hackathons</h2>
-        <div className="wins">
-          {ACHIEVEMENTS.map((a, i) => (
-            <div key={a.title}>
-              <b>{i === 1 ? 'Finalist' : a.metric}</b>
-              <h3>{a.title}</h3>
-              <p>{a.detail}</p>
-            </div>
-          ))}
+    <div className="journey" ref={root}>
+      {chapters.map(([id, scene, title], i) => (
+        <section key={id} id={id} className={'frame scene-' + scene} aria-label={title}>
+          {i === 2 && <span id="work" />}
+          <div className="art" aria-hidden="true">
+            <img
+              className="landscape"
+              src={'/' + scene + '.webp'}
+              srcSet={'/' + scene + '-small.webp 1152w, /' + scene + '.webp 1920w'}
+              sizes="(max-width:760px) 530px, 100vw"
+              loading={i <= current + 1 ? 'eager' : 'lazy'}
+              fetchPriority={i === 0 ? 'high' : 'low'}
+              alt=""
+            />
+          </div>
+          <div className="wrap narration">
+            <div className="lines">{parts[i]}</div>
+          </div>
+        </section>
+      ))}
+      <canvas className="flight" aria-hidden="true" />
+      <div className="hud wrap">
+        <Socials />
+        <a className="next" href={'#' + chapters[(current + 1) % chapters.length][0]}>
+          {current === 5 ? (
+            <>
+              <ArrowUp size={17} />
+              <span>Back to start</span>
+            </>
+          ) : (
+            <>
+              <span>Scroll to {current === 0 ? 'begin' : 'continue'}</span>
+              <ChevronDown size={18} />
+            </>
+          )}
+        </a>
+        <div className="progress" role="group" aria-label="Story chapters">
+          <span>0{current + 1}</span>
+          <div>
+            {chapters.map(([id, , title], i) => (
+              <a
+                key={id}
+                href={'#' + id}
+                aria-label={title}
+                title={title}
+                aria-current={current === i ? 'step' : undefined}
+              />
+            ))}
+          </div>
+          <span>06</span>
         </div>
-      </section>
-      <section id="about" className="block about">
-        <h2>About me</h2>
-        <div>
-          <p>
-            I’m Om, a computer science student in Pune, graduating in 2027. I like finding out what
-            happens around a model. Which sources should it trust? What should happen if the machine
-            running it goes offline?
-          </p>
-          <p>
-            That curiosity led me to build retrieval pipelines, experiment with multi-agent systems and
-            work on model deployment. I’m looking for an AI/ML team where I can keep learning how these
-            systems behave in real use.
-          </p>
-          <h3>Certifications</h3>
-          {CERTIFICATIONS.map((c) => (
-            <p key={c.title}>
-              {c.title} · {c.issuer}
-            </p>
-          ))}
-        </div>
-      </section>
+      </div>
+      {detail && <Details which={detail} close={() => show(null)} />}
     </div>
   )
 }
@@ -211,52 +338,37 @@ function CaseStudy({ project: p }: { project: Study }) {
     </div>
   )
 }
+
 export function Portfolio({ project }: { project?: Study }) {
   const [panel, open] = useState<Panel | null>(null)
-  const [current, set] = useState('')
+  const [current, change] = useState(project ? 2 : 0)
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        open((old) => (old === 'search' ? null : 'search'))
+        if (!document.querySelector('.details[open]'))
+          open((old) => (old === 'search' ? null : 'search'))
       }
     }
-    function track() {
-      const active = nav.filter(
-        (n) =>
-          (document.getElementById(n.toLowerCase())?.getBoundingClientRect().top ?? Infinity) <=
-          innerHeight * 0.45,
-      )
-      set(
-        scrollY + innerHeight >= document.body.scrollHeight - 4
-          ? 'Contact'
-          : (active.pop() ?? (project ? 'Work' : '')),
-      )
-    }
-    track()
-    window.addEventListener('scroll', track, { passive: true })
     window.addEventListener('keydown', shortcut)
-    return () => {
-      window.removeEventListener('keydown', shortcut)
-      window.removeEventListener('scroll', track)
-    }
-  }, [project])
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [])
   return (
     <>
       <a href="#main" className="skip">
         Skip to content
       </a>
-      <header>
+      <header className={project ? 'reader-head' : current === 0 ? 'day' : 'dusk'}>
         <div className="wrap bar">
           <a className="brand" href={project ? '/' : '#main'} aria-label="Om Apar home">
-            <img src="/mark.svg" alt="" width="41" height="41" />
+            <img src="/mark.svg" alt="" width="39" height="35" />
             Om Apar
           </a>
           <nav>
             {nav.map((n) => (
               <a
                 key={n}
-                aria-current={current === n ? 'location' : undefined}
+                aria-current={chapterNav[current] === n ? 'location' : undefined}
                 href={'/#' + n.toLowerCase()}
               >
                 {n}
@@ -279,36 +391,36 @@ export function Portfolio({ project }: { project?: Study }) {
           </div>
         </div>
       </header>
-      <main id="main">
+
+      <main id={project ? 'main' : undefined}>
         {project ? (
           <CaseStudy project={project} />
         ) : (
-          <>
-            <Story recruiter={() => open('recruiter')} />
-            <More />
-          </>
+          <Story recruiter={() => open('recruiter')} current={current} change={change} />
         )}
       </main>
-      <footer className={project ? 'plain' : ''} id="contact">
-        <div className="wrap">
-          <div className="availability">
-            <i />
-            {availability}
+      {project && (
+        <footer className="plain" id="contact">
+          <div className="wrap">
+            <div className="availability">
+              <i />
+              {availability}
+            </div>
+            <h2>Let’s work together.</h2>
+            <div className="email">
+              <a href={'mailto:' + PROFILE.email}>{PROFILE.email}</a>
+              <CopyEmail />
+            </div>
+            <div className="end">
+              <Socials />
+              <DownloadCV />
+              <a href="#main" className="text-link">
+                Back to top <ArrowUp size={16} />
+              </a>
+            </div>
           </div>
-          <h2>Let’s work together.</h2>
-          <div className="email">
-            <a href={'mailto:' + PROFILE.email}>{PROFILE.email}</a>
-            <CopyEmail />
-          </div>
-          <div className="end">
-            <Socials />
-            <DownloadCV />
-            <a href="#main" className="text-link">
-              Back to top <ArrowUp size={16} />
-            </a>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      )}
       {panel && <Tools key={panel} panel={panel} close={() => open(null)} open={open} />}
     </>
   )

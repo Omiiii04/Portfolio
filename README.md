@@ -15,6 +15,6 @@ Vercel can use the checked-in configuration. For other static hosts, set `SITE_U
 ## Content
 
 - `web/work.ts` defines the case studies and project links. The simplified browser examples in `web/scenarios.ts` operate on fictional inputs and never call remote models.
-- The desktop computer is a Three.js scene that runs on mobile and desktop. Drag sideways to rotate, tap its face or scroll through the projects. Reduced motion starts paused. Browsers without WebGL 2 use rendered turntable frames. Run `node scripts/illustrations.mjs` after building to regenerate these files and the sharing preview, then rebuild.
+- The six illustrated chapters in `web/Portfolio.tsx` use local WebP scenes in `public`. `web/flight.ts` draws a paper plane on a transparent canvas and uses scroll position to reveal each scene. Reduced motion switches chapters without the animated flight. Direct links and case studies work independently of the canvas.
+- To refresh the link preview, run `node scripts/social.mjs` after building, then rebuild to include the new `public/social.png`.
 - `public/Om-Apar-Resume.pdf` is the phone-free public copy. Check future replacements for private details. The Word source stays outside the website.
-

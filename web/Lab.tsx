@@ -1,18 +1,10 @@
 import { useState } from 'react'
-import { ArrowUpRight, RotateCcw, ChevronDown, Check, GitBranch, CircleDashed } from 'lucide-react'
+import { RotateCcw, ChevronDown, Check, GitBranch, CircleDashed } from 'lucide-react'
 import { Diagram } from './Visual'
 import { claims, verdict, tasks, workers, route } from './scenarios'
-import { pathFor, type Study } from './work'
+import { type Study } from './work'
 
-export function Lab({
-  study,
-  standalone = false,
-  onScene,
-}: {
-  study: Study
-  standalone?: boolean
-  onScene?: (index: number, flags: boolean[], target: number, label: string) => void
-}) {
+export function Lab({ study, standalone = false }: { study: Study; standalone?: boolean }) {
   const isClaim = study.id === 'osint'
   const [selected, select] = useState(0)
   const [flags, set] = useState([true, true, true])
@@ -21,32 +13,26 @@ export function Lab({
   function update(n: number, values: boolean[]) {
     select(n)
     set(values)
-    onScene?.(
-      isClaim ? 1 : 2,
-      values,
-      isClaim ? -1 : (route(n, values).target ?? -1),
-      isClaim ? verdict(n, values)[0] : '',
-    )
   }
   const all = [true, true, true]
   return (
-    <article id={study.id} className={'chapter ' + (standalone ? 'standalone' : '')}>
-      <div className="chapter-copy">
-        <div className="kicker">
-          {isClaim ? '01' : '02'} / {study.title}
+    <article
+      id={standalone ? study.id : undefined}
+      className={'chapter ' + (standalone ? 'standalone' : '')}
+    >
+      {standalone && (
+        <div className="chapter-copy">
+          <div className="kicker">
+            {isClaim ? '01' : '02'} / {study.title}
+          </div>
+          <h2>{standalone ? 'Try the simulation' : study.question}</h2>
+          <p>
+            {isClaim
+              ? 'I built a pipeline that weighs evidence before an AI writes the explanation. Switch sources off to see why that matters.'
+              : 'I built a router that finds a compatible model for each request. Take a worker offline and watch it try another.'}
+          </p>
         </div>
-        <h2>{standalone ? 'Try the simulation' : study.question}</h2>
-        <p>
-          {isClaim
-            ? 'I built a pipeline that weighs evidence before an AI writes the explanation. Switch sources off to see why that matters.'
-            : 'I built a router that finds a compatible model for each request. Take a worker offline and watch it try another.'}
-        </p>
-        {!standalone && (
-          <a className="text-link" href={pathFor(study)}>
-            Read case study <ArrowUpRight size={18} />
-          </a>
-        )}
-      </div>
+      )}
       <div className="lab">
         <div className="lab-head">
           <span>
