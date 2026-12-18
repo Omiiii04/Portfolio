@@ -15,6 +15,6 @@ Vercel can use the checked-in configuration. For other static hosts, set `SITE_U
 ## Content
 
 - `web/work.ts` defines the case studies and project links. The simplified browser examples in `web/scenarios.ts` operate on fictional inputs and never call remote models.
-- The six illustrated chapters in `web/Portfolio.tsx` use local WebP scenes in `public`. `web/flight.ts` draws a paper plane on a transparent canvas and uses scroll position to reveal each scene. Reduced motion switches chapters without the animated flight. Direct links and case studies work independently of the canvas.
+- Last Ride Home is an original fictional comic. The evidence and retry choices in `web/Portfolio.tsx` use the same local logic as the project demos. `web/ride.ts` drives panel reveals from native scrolling. The optional audio in `web/Sound.tsx` is synthesized in the browser and starts muted. Reduced motion keeps the pages in normal document flow.
 - To refresh the link preview, run `node scripts/social.mjs` after building, then rebuild to include the new `public/social.png`.
 - `public/Om-Apar-Resume.pdf` is the phone-free public copy. Check future replacements for private details. The Word source stays outside the website.

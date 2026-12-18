@@ -15,6 +15,14 @@ export const claims = [
       ['Venue desk', 'Hall B is closed for maintenance.', false],
     ],
   },
+  {
+    text: 'The bridge is open tonight.',
+    evidence: [
+      ['Old photo', 'Last year · Open', true],
+      ['Traffic police', '11:38 pm · Closed', false],
+      ['River patrol', '11:41 pm · Flooded', false],
+    ],
+  },
 ] as const
 export function verdict(index: number, active: boolean[]) {
   const sources = claims[index].evidence.filter((_, i) => active[i])

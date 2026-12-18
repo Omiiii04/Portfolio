@@ -3,7 +3,7 @@ import { ArrowUpRight, Download, Mail, Search, X, Check, Copy } from 'lucide-rea
 import { PROFILE, EXPERIENCE } from '../src/data/portfolio'
 import { studies, pathFor, otherWork, resume, availability } from './work'
 
-export const nav = ['Work', 'Experience', 'About', 'Contact']
+export const nav = ['Story', 'Work', 'Experience', 'Contact']
 export type Panel = 'search' | 'recruiter' | 'menu'
 export function DownloadCV() {
   return (
@@ -62,7 +62,7 @@ const items = [
     href: '/#' + name.toLowerCase(),
     keys:
       name === 'Experience'
-        ? 'internships education college achievements hackathons awards google aicte'
+        ? 'about internships education college achievements hackathons awards google aicte'
         : '',
     kind: 'Section',
   })),

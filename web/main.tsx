@@ -1,7 +1,6 @@
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import '@fontsource-variable/archivo'
 import '@fontsource-variable/figtree'
-import '@fontsource-variable/caveat'
 import './style.css'
 import { Portfolio } from './Portfolio'
 import { findProject } from './work'

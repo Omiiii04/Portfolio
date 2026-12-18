@@ -12,6 +12,8 @@ for (let mask = 0; mask < 8; mask++) {
 assert.equal(verdict(0, [true, true, false])[0], 'Supported')
 assert.equal(verdict(1, [false, true, true])[0], 'Contradicted')
 assert.equal(verdict(1, [true, true, true])[0], 'Conflicting')
+assert.equal(verdict(2, [false, true, true])[0], 'Contradicted')
+assert.equal(verdict(2, [true, true, true])[0], 'Conflicting')
 const portfolio = readFileSync('src/data/portfolio.ts', 'utf8')
 for (const id of ['osint', 'inference', 'agents', 'photo']) assert.ok(portfolio.includes(id + ':'))
 assert.ok(portfolio.includes('export function answerQuery('))
@@ -27,7 +29,7 @@ for (const item of [
 if (existsSync('dist/index.html')) {
   for (const file of ['', 'work/claim-verification/', 'work/distributed-inference/']) {
     const html = readFileSync('dist/' + file + 'index.html', 'utf8')
-    assert.match(html, /<h1>/)
+    assert.match(html, /<h1[ >]/)
     assert.match(html, /og:description/)
     assert.match(html, /Om-Apar-Resume.pdf/)
     const script = html.match(/<script[^>]*src="([^"]+)"/)[1]
@@ -35,10 +37,7 @@ if (existsSync('dist/index.html')) {
   }
   for (const asset of [
     'social.png',
-    ...['sky', 'origin', 'evidence', 'route', 'lab', 'night'].flatMap((n) => [
-      n + '.webp',
-      n + '-small.webp',
-    ]),
+    ...['storm', 'home', 'crossing', 'rider'].flatMap((n) => [n + '.webp', n + '-small.webp']),
     'Om-Apar-Resume.pdf',
   ])
     assert.ok(readFileSync('dist/' + asset).length > 10000)

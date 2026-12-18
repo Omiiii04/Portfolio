@@ -8,7 +8,7 @@ export const pages = [undefined, ...studies].map((project) => ({
   title: project ? project.title + ' | Om Apar' : 'Om Apar | AI/ML Engineer',
   description:
     project?.summary ??
-    'I’m Om, an AI/ML engineer in Pune. Follow my story and try interactive demos of claim verification and distributed inference. Open to internships and 2027 graduate roles.',
+    'I’m Om, an AI/ML engineer in Pune. Ride through a monsoon in Last Ride Home, an interactive story about claim verification and distributed inference. Open to internships and 2027 graduate roles.',
   profile: {
     '@context': 'https://schema.org',
     '@type': 'Person',

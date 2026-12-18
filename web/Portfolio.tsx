@@ -9,24 +9,17 @@ import {
   Menu,
   Code2,
   X,
-  ChevronDown,
+  RefreshCcw,
   Mail,
 } from 'lucide-react'
 import { PROFILE, ACHIEVEMENTS, EXPERIENCE, CERTIFICATIONS } from '../src/data/portfolio'
 import { studies, pathFor, otherWork, availability, type Study } from './work'
 import { DownloadCV, Tools, Socials, CopyEmail, nav, type Panel } from './Tools'
 import { Lab, Explorer } from './Lab'
-import { playStory } from './flight'
-
-const chapters = [
-  ['main', 'sky', 'Introduction'],
-  ['about', 'origin', 'First experiments'],
-  ['osint', 'evidence', 'Claim verification'],
-  ['inference', 'route', 'Model routing'],
-  ['experience', 'lab', 'Experience'],
-  ['contact', 'night', 'Contact'],
-]
-const chapterNav = ['', 'About', 'Work', 'Work', 'Experience', 'Contact']
+import { Sound } from './Sound'
+import { directRide } from './ride'
+import { route, verdict, claims } from './scenarios'
+const chapterNav = ['', 'Story', 'Work', 'Work', '', 'Experience', 'Contact']
 type Detail = 'projects' | 'experience' | 'claim' | 'routing'
 
 function Details({ which, close }: { which: Detail; close: () => void }) {
@@ -121,6 +114,24 @@ function Details({ which, close }: { which: Detail; close: () => void }) {
   )
 }
 
+function Art({ name, alt = '' }: { name: string; alt?: string }) {
+  return (
+    <img
+      className={'print ' + name}
+      alt={alt}
+      width={name === 'rider' ? 1536 : 1672}
+      height={name === 'rider' ? 1024 : 941}
+      src={'/' + name + '.webp'}
+      srcSet={
+        '/' + name + '-small.webp 930w, /' + name + '.webp ' + (name === 'rider' ? 1536 : 1672) + 'w'
+      }
+      sizes="(max-width: 650px) 440px, 100vw"
+      loading={name === 'rider' ? 'eager' : 'lazy'}
+      fetchPriority={name === 'rider' ? 'high' : 'low'}
+    />
+  )
+}
+
 function Story({
   recruiter,
   current,
@@ -131,165 +142,313 @@ function Story({
   change: (i: number) => void
 }) {
   const [detail, show] = useState<Detail | null>(null)
+  const [trust, choose] = useState<boolean | null>(null)
+  const [sources, select] = useState([false, true, true])
+  const [backup, connect] = useState(true)
+  const [decision] = verdict(2, sources)
+  const delivery = route(1, [true, false, backup])
+  const answered = delivery.target !== undefined
+  const verified = decision === 'Contradicted'
   const root = useRef<HTMLDivElement>(null)
-  useEffect(() => playStory(root.current!, change), [change])
-  const parts = [
-    <>
-      <h1>
-        <span>Hey, I’m</span>Om Apar<span className="period">.</span>
-      </h1>
-      <p className="role">AI/ML engineer based in Pune, India.</p>
-      <p className="byline">
-        I build systems that check claims and keep AI running when a model goes offline.
-      </p>
-      <div className="actions">
-        <a className="btn primary" href="#about">
-          Start my story <ArrowDown size={18} />
-        </a>
-        <button className="soft" onClick={recruiter}>
-          Recruiter view <ArrowUpRight size={17} />
-        </button>
-      </div>
-    </>,
-    <>
-      <span className="script">How I got here</span>
-      <h2>A passenger list and a question.</h2>
-      <p>
-        Could I predict who survived the Titanic? I tested classifiers on passenger data. Then I started
-        wondering what happens when the data itself is wrong.
-      </p>
-      <div className="actions">
-        <a className="btn primary" href={otherWork[2].url}>
-          See the notebook <ArrowUpRight size={17} />
-        </a>
-        <button className="soft" onClick={() => show('projects')}>
-          More projects <ArrowRight size={16} />
-        </button>
-      </div>
-    </>,
-    <>
-      <span className="script">Claim verification</span>
-      <h2>Three sources. Two stories.</h2>
-      <p>
-        A model can make either side sound convincing. I built a system that reads text and images,
-        weighs the evidence and decides on a verdict before an AI explains it.
-      </p>
-      <div className="actions">
-        <button className="btn primary" onClick={() => show('claim')}>
-          Try a claim <ArrowRight size={18} />
-        </button>
-        <a className="soft" href={pathFor(studies[0])}>
-          Read case study <ArrowUpRight size={17} />
-        </a>
-      </div>
-    </>,
-    <>
-      <span className="script">Distributed inference</span>
-      <h2>What if the model goes offline?</h2>
-      <p>
-        Even a good answer is useless if it never arrives. I built a router that finds the right worker
-        for a request and tries another compatible one if the first fails.
-      </p>
-      <div className="actions">
-        <button className="btn primary" onClick={() => show('routing')}>
-          Take one offline <ArrowRight size={18} />
-        </button>
-        <a className="soft" href={pathFor(studies[1])}>
-          Read case study <ArrowUpRight size={17} />
-        </a>
-      </div>
-    </>,
-    <>
-      <span className="script">Beyond the notebook</span>
-      <h2>Making it work for a team.</h2>
-      <p>
-        At AICTE–Edu Skills, I cut deployment time by 40% with Docker and CI/CD. I also reached the Smart
-        India Hackathon finals and placed in the top five at IIT Bombay’s hackathon.
-      </p>
-      <div className="actions">
-        <button className="btn primary" onClick={() => show('experience')}>
-          My experience <ArrowRight size={18} />
-        </button>
-        <button className="soft" onClick={() => show('projects')}>
-          More projects <ArrowUpRight size={17} />
-        </button>
-      </div>
-    </>,
-    <>
-      <span className="script">Back in Pune</span>
-      <h2>What shall we build next?</h2>
-      <p>
-        I graduate in 2027. I’m looking for AI/ML internships and full-time roles where I can take a
-        model from a notebook to real users.
-      </p>
-      <div className="email">
-        <a href={'mailto:' + PROFILE.email}>
-          <Mail size={20} />
-          {PROFILE.email}
-        </a>
-        <CopyEmail />
-      </div>
-      <div className="actions">
-        <DownloadCV />
-        <button className="soft" onClick={recruiter}>
-          Recruiter view <ArrowUpRight size={17} />
-        </button>
-      </div>
-    </>,
-  ]
+  useEffect(() => directRide(root.current!, change), [change])
+  function reset() {
+    choose(null)
+    select([false, true, true])
+    connect(true)
+  }
   return (
-    <div className="journey" ref={root}>
-      {chapters.map(([id, scene, title], i) => (
-        <section key={id} id={id} className={'frame scene-' + scene} aria-label={title}>
-          {i === 2 && <span id="work" />}
-          <div className="art" aria-hidden="true">
-            <img
-              className="landscape"
-              src={'/' + scene + '.webp'}
-              srcSet={'/' + scene + '-small.webp 1152w, /' + scene + '.webp 1920w'}
-              sizes="(max-width:760px) 530px, 100vw"
-              loading={i <= current + 1 ? 'eager' : 'lazy'}
-              fetchPriority={i === 0 ? 'high' : 'low'}
-              alt=""
-            />
+    <div ref={root} className="ride" data-chapter={current}>
+      <section className="page" id="main" aria-label="Introduction">
+        <div className="spread cover">
+          <h1 aria-label="Om Apar">
+            <svg viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
+              <text x="-4" y="233" textLength="993" lengthAdjust="spacingAndGlyphs">
+                OM APAR
+              </text>
+            </svg>
+          </h1>
+          <div className="portrait">
+            <Art name="rider" />
           </div>
-          <div className="wrap narration">
-            <div className="lines">{parts[i]}</div>
+          <div className="bio">
+            <p className="location">
+              <i />
+              Pune, India
+            </p>
+            <h2>AI/ML Engineer</h2>
+            <p>I’m Om. I build AI that checks claims and keeps working when a model fails.</p>
+            <a className="go" href="#story">
+              Start the story <ArrowDown size={19} />
+            </a>
+            <div className="bio-links">
+              <Socials />
+              <button onClick={recruiter}>
+                Recruiter view <ArrowUpRight size={16} />
+              </button>
+            </div>
           </div>
-        </section>
-      ))}
-      <canvas className="flight" aria-hidden="true" />
-      <div className="hud wrap">
-        <Socials />
-        <a className="next" href={'#' + chapters[(current + 1) % chapters.length][0]}>
-          {current === 5 ? (
-            <>
-              <ArrowUp size={17} />
-              <span>Back to start</span>
-            </>
-          ) : (
-            <>
-              <span>Scroll to {current === 0 ? 'begin' : 'continue'}</span>
-              <ChevronDown size={18} />
-            </>
-          )}
-        </a>
-        <div className="progress" role="group" aria-label="Story chapters">
-          <span>0{current + 1}</span>
-          <div>
-            {chapters.map(([id, , title], i) => (
-              <a
-                key={id}
-                href={'#' + id}
-                aria-label={title}
-                title={title}
-                aria-current={current === i ? 'step' : undefined}
-              />
-            ))}
-          </div>
-          <span>06</span>
+          <a className="seal" aria-label="Scroll to ride ✦ Scroll to ride ✦" href="#story">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <path id="round" d="M60 60 m-46 0a46 46 0 1 1 92 0a46 46 0 1 1 -92 0" />
+              </defs>
+              <text>
+                <textPath href="#round" textLength="289">
+                  SCROLL TO RIDE ✦ SCROLL TO RIDE ✦{' '}
+                </textPath>
+              </text>
+            </svg>
+            <ArrowDown size={52} strokeWidth={2.5} />
+          </a>
         </div>
-      </div>
+      </section>
+      <section className="page" id="story" aria-label="Last Ride Home">
+        <div className="spread storm-page">
+          <Art name="storm" alt="At the handlebars, facing the steel bridge in a midnight downpour." />
+          <div className="rain" />
+          <div className="title-block">
+            <span className="stamp">A fictional ride through my work</span>
+            <h2>
+              Last ride
+              <br />
+              home
+            </h2>
+          </div>
+          <div className="post">
+            <span className="mono">11:42 pm / Forwarded</span>
+            <h3>“The bridge is open. Take the shortcut.”</h3>
+            <p>
+              You promised your sister you’d be home for her birthday. Three friends send the same photo.
+              Would you trust it?
+            </p>
+            <div className="actions">
+              <a
+                href="#work"
+                className="go"
+                onClick={() => {
+                  choose(false)
+                  select([false, true, true])
+                }}
+              >
+                Check it <ArrowRight size={17} />
+              </a>
+              <a
+                href="#work"
+                className="under"
+                onClick={() => {
+                  choose(true)
+                  select([true, true, true])
+                }}
+              >
+                Trust the photo
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="page" id="work" aria-label="Claim verification">
+        <div className="spread evidence">
+          <div className="flood">
+            <Art name="crossing" alt="Floodwater reaches the closed bridge." />
+            <strong>
+              Flash
+              <br />
+              flood.
+            </strong>
+          </div>
+          <div className="file">
+            <span className="stamp">11:43 pm / Claim verification</span>
+            <h2>
+              {trust === true ? 'Look again.' : trust === false ? 'Good call.' : 'One photo.'}
+              <br />
+              Wrong year.
+            </h2>
+            <p>
+              The photo is real. All three posts trace back to last summer. My verifier weighs sources
+              before a model writes the explanation.{' '}
+              {sources[0]
+                ? 'Exclude the old photo to check tonight’s reports.'
+                : 'Try including the old photo.'}
+            </p>
+            <div className="sources">
+              {claims[2].evidence.map(([name, text], i) => (
+                <label key={name}>
+                  <input
+                    type="checkbox"
+                    checked={sources[i]}
+                    onChange={() => select((s) => s.map((v, j) => (i === j ? !v : v)))}
+                  />
+                  <span>
+                    <b>{name}</b> {text}
+                  </span>
+                </label>
+              ))}
+              <output aria-live="polite">
+                {decision} <b>{verified ? 'Bridge closed' : 'Hold the message'}</b>
+              </output>
+            </div>
+            <div className="actions">
+              <a className="go" href="#inference">
+                {verified ? 'Send the warning' : 'Send status'} <ArrowDown size={18} />
+              </a>
+              <a className="under" href={pathFor(studies[0])}>
+                Case study <ArrowUpRight size={17} />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="page" id="inference" aria-label="Distributed inference">
+        <div className="spread outage">
+          <div className="dispatch">
+            <span className="stamp">11:44 pm / Distributed inference</span>
+            <h2>Model offline.</h2>
+            <p>
+              Your friends need an update, but the text worker fails. My router retries on another model
+              that can handle text.
+            </p>
+            <div className="actions">
+              <button className="go" aria-pressed={!backup} onClick={() => connect((v) => !v)}>
+                {backup ? 'Cut the backup' : 'Restore backup'}
+              </button>
+              <a className="under" href={pathFor(studies[1])}>
+                Case study <ArrowUpRight size={17} />
+              </a>
+            </div>
+          </div>
+          <div className={'circuit ' + (answered ? 'live' : 'cut')}>
+            <svg viewBox="0 0 500 340" aria-hidden="true">
+              <path
+                d="M18 175H115L210 80H454M115 175L210 270H454"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="8"
+              />
+              <path
+                className="wire"
+                d="M18 175H115L210 270H454"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="8"
+              />
+              <g stroke="currentColor" strokeWidth="6" fill="#181714">
+                <circle cx="115" cy="175" r="15" />
+                <circle cx="454" cy="270" r="15" />
+                <path stroke="#ff4727" d="M436 62l36 36m0-36-36 36" />
+              </g>
+              <text x="205" y="51">
+                Text worker / failed
+              </text>
+              <text x="205" y="240">
+                Backup / {backup ? 'online' : 'offline'}
+              </text>
+            </svg>
+            <output aria-live="polite">
+              <b>{delivery.title}</b>
+              {!answered
+                ? 'Message unsent. No model available.'
+                : verified
+                  ? '“Bridge closed. Wait for the all-clear.”'
+                  : '“Can’t confirm the crossing. Wait.”'}
+            </output>
+            <a href="#dawn" className="under">
+              See what happens <ArrowDown size={18} />
+            </a>
+          </div>
+        </div>
+      </section>
+      <section className="page" id="dawn" aria-label="The ride home">
+        <div className="spread sunrise">
+          <Art name="home" alt="The rider follows the hillside road above Pune at sunrise." />
+          <div className="ending">
+            <span className="stamp">6:10 am / Pune</span>
+            <h2>{!answered ? 'No reply.' : verified ? 'Message received.' : 'Still unsure.'}</h2>
+            <p>
+              {!answered
+                ? 'With no reply, you wait at the tea stall for the roads to reopen.'
+                : verified
+                  ? 'You share the warning with your friends and wait out the storm together.'
+                  : 'The sources don’t settle it. You wait for the morning bulletin.'}{' '}
+              At dawn the hill road opens. Your sister saved you the first slice.
+            </p>
+            <div className="actions">
+              <a href="#experience" className="go">
+                Meet the engineer <ArrowDown size={18} />
+              </a>
+              <a href="#story" className="under" onClick={reset}>
+                <RefreshCcw size={15} /> Replay
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="page" id="experience" aria-label="About and experience">
+        <span id="about" />
+        <div className="spread credits">
+          <div className="headshot">
+            <Art name="rider" />
+          </div>
+          <div className="credit-copy">
+            <span className="stamp">Behind the ride</span>
+            <h2>I’m Om Apar.</h2>
+            <p>
+              I’m a computer science student in Pune, graduating in 2027. I’m interested in what happens
+              after a model leaves the notebook.
+            </p>
+            <p>
+              The ride combines two separate projects in a browser simulation. Explore the code and try
+              each system on its own.
+            </p>
+            <div className="index">
+              {studies.map((s, i) => (
+                <div key={s.id}>
+                  <a href={pathFor(s)}>
+                    {s.title} <ArrowUpRight size={17} />
+                  </a>
+                  <button onClick={() => show(i === 0 ? 'claim' : 'routing')}>Try demo</button>
+                </div>
+              ))}
+              <div>
+                <button onClick={() => show('projects')}>
+                  More projects <ArrowUpRight size={17} />
+                </button>
+              </div>
+            </div>
+            <p>
+              At AICTE–Edu Skills, I cut deployment time by 40% with Docker and CI/CD. I also reached the
+              Smart India Hackathon finals.
+            </p>
+            <div className="actions">
+              <button className="go" onClick={() => show('experience')}>
+                My experience <ArrowUpRight size={18} />
+              </button>
+              <a href="#contact" className="under">
+                Contact <ArrowDown size={16} />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="page" id="contact" aria-label="Contact">
+        <div className="spread final">
+          <p>{availability}</p>
+          <h2>Let’s talk.</h2>
+          <div className="email">
+            <a href={'mailto:' + PROFILE.email}>
+              <Mail />
+              {PROFILE.email}
+            </a>
+            <CopyEmail />
+          </div>
+          <div className="actions">
+            <DownloadCV />
+            <Socials />
+          </div>
+          <a href="#main" className="under" onClick={reset}>
+            Back to the cover <ArrowUp size={17} />
+          </a>
+        </div>
+      </section>
       {detail && <Details which={detail} close={() => show(null)} />}
     </div>
   )
@@ -358,11 +517,10 @@ export function Portfolio({ project }: { project?: Study }) {
       <a href="#main" className="skip">
         Skip to content
       </a>
-      <header className={project ? 'reader-head' : current === 0 ? 'day' : 'dusk'}>
+      <header className={project ? 'reader-head' : current === 0 ? 'day' : 'rolling'}>
         <div className="wrap bar">
           <a className="brand" href={project ? '/' : '#main'} aria-label="Om Apar home">
-            <img src="/mark.svg" alt="" width="39" height="35" />
-            Om Apar
+            <img src="/mark.svg" alt="" width="83" height="42" />
           </a>
           <nav>
             {nav.map((n) => (
@@ -376,6 +534,7 @@ export function Portfolio({ project }: { project?: Study }) {
             ))}
           </nav>
           <div className="tools">
+            {!project && <Sound chapter={current} />}
             <button
               className="find"
               title="Search portfolio (Ctrl or ⌘ + K)"

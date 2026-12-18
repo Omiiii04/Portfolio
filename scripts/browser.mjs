@@ -18,7 +18,7 @@ try {
   const button = (name) => p.getByRole('button', { name, exact: true })
   const shot = async (name) => p.screenshot({ path: '.cache/' + name + '.png' })
   await p.goto(url)
-  await p.locator('.journey.playing').waitFor()
+  await p.locator('.ride').waitFor()
   await p.evaluate(() => document.fonts.ready)
   await shot('desktop')
   await button('Recruiter view').click()
@@ -32,15 +32,49 @@ try {
   await p.getByRole('searchbox').fill('nothingmatchesthis')
   await p.getByText(/No matches/).waitFor()
   await p.keyboard.press('Escape')
-  const at = (i) => p.locator('.playing[data-chapter="' + i + '"]').waitFor()
-  await p.getByText('Start my story').click()
+  const at = (i) => p.locator('.ride[data-chapter="' + i + '"]').waitFor()
+  await button('Story sound').click()
+  assert.equal(await button('Story sound').getAttribute('aria-pressed'), 'true')
+  await p.getByText('Start the story').click()
   await at(1)
+  await p.getByText('Trust the photo').click()
+  await at(2)
+  const verdict = p.locator('.sources output')
+  await verdict.getByText(/Conflicting/).waitFor()
+  await p.getByText('Send status').click()
+  await at(3)
+  await p.getByText('See what happens').click()
+  await at(4)
+  await p.getByText('Still unsure.').waitFor()
+  await p.getByText('Replay').click()
+  await at(1)
+  await p.getByText('Trust the photo').click()
+  await at(2)
+  await p.locator('.sources input').first().uncheck()
+  await verdict.getByText(/Contradicted/).waitFor()
+  await p.getByText('Send the warning').click()
+  await at(3)
+  await button('Cut the backup').click()
+  await p.getByText(/No compatible worker/).waitFor()
+  await p.getByText('See what happens').click()
+  await at(4)
+  await p.getByText('No reply.').waitFor()
+  await p.getByText('Replay').click()
+  await at(1)
+  await p.getByText('Check it').click()
+  await at(2)
+  await p.getByText('Send the warning').click()
+  await at(3)
+  await p.getByText('See what happens').click()
+  await at(4)
+  await p.getByText('Message received.').waitFor()
+  await button('Story sound').click()
+  await p.getByText('Meet the engineer').click()
+  await at(5)
   await button('More projects').click()
   assert.equal(await p.locator('dialog .project').count(), 4)
   await p.keyboard.press('Escape')
-  await p.locator('nav a[href="/#work"]').click()
-  await at(2)
-  await button('Try a claim').click()
+  await p.locator('.index button').first().click()
   const claim = p.locator('dialog .chapter'),
     router = claim
   await claim.locator('.row').nth(2).click()
@@ -61,9 +95,7 @@ try {
     .waitFor()
   await claim.getByText('Reset').click()
   await p.keyboard.press('Escape')
-  await p.locator('.next').click()
-  await at(3)
-  await button('Take one offline').click()
+  await p.locator('.index button').nth(1).click()
   await router.locator('.row').first().click()
   await router.getByText(/Retry on/).waitFor()
   await shot('retry')
@@ -75,7 +107,7 @@ try {
   await router.getByText(/No compatible worker/).waitFor()
   await router.getByText('Reset').click()
   await p.keyboard.press('Escape')
-  await p.locator('#inference .soft').click()
+  await p.locator('.index a').nth(1).click()
   await p.waitForURL('**/work/distributed-inference/')
   await p.reload()
   await p.locator('.steps button').nth(2).click()
@@ -96,12 +128,12 @@ try {
   }
   await p.setViewportSize({ width: 390, height: 844 })
   await p.goto(url)
-  await p.locator('.journey.playing').waitFor()
+  await p.locator('.ride').waitFor()
   await shot('phone')
   await button('Menu').click()
   await p.locator('dialog').getByText('Experience').click()
   await p.waitForURL('**/#experience')
-  await at(4)
+  await at(5)
   await button('My experience').click()
   assert.equal(await p.locator('.history').count(), 3)
   await p.keyboard.press('Escape')
@@ -110,7 +142,7 @@ try {
   await p.getByRole('searchbox').fill('contact')
   await p.keyboard.press('Enter')
   await p.waitForURL('**/#contact')
-  await at(5)
+  await at(6)
   await shot('phone-contact')
   assert.ok(await p.locator('#contact').evaluate((el) => el.getBoundingClientRect().top < innerHeight))
   await p.goto(url)
@@ -120,27 +152,21 @@ try {
   }
   const mouse = await browser.newPage({ viewport: { width: 1200, height: 720 } })
   await mouse.goto(url)
-  await mouse.locator('.playing').waitFor()
-  for (const direction of [1, -1]) {
-    await mouse.mouse.wheel(0, 100 * direction)
-    await mouse.waitForFunction((top) => Math.abs(scrollY - top) <= 1, direction === 1 ? 720 : 0, {
-      timeout: 4000,
-    })
-  }
-  await mouse.setViewportSize({ width: 520, height: 240 })
-  await mouse.locator('.reading').waitFor({ timeout: 3500 })
-  await mouse.locator('#contact').scrollIntoViewIfNeeded()
-  assert.ok(await mouse.locator('#contact .lines').isVisible())
+  await mouse.locator('.cover').waitFor()
+  await mouse.mouse.wheel(0, 300)
+  await mouse.waitForFunction(
+    () => document.querySelector('.storm-page').style.clipPath.startsWith('polygon'),
+    null,
+    { timeout: 4000 },
+  )
+  await mouse.waitForTimeout(80)
+  await mouse.screenshot({ path: '.cache/page-turn.png' })
+  await mouse.waitForFunction(() => Math.abs(scrollY - 720) <= 1, null, { timeout: 3500 })
+  await mouse.mouse.wheel(0, -110)
+  await mouse.waitForFunction(() => scrollY <= 1, null, { timeout: 3500 })
+  await mouse.locator('nav a[href="/#work"]').click()
+  await mouse.locator('.ride[data-chapter="2"]').waitFor({ timeout: 3000 })
   await mouse.close()
-  const fallback = await browser.newPage({ viewport: { width: 1280, height: 780 } })
-  await fallback.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null
-  })
-  await fallback.goto(url)
-  await fallback.locator('.playing').waitFor()
-  await fallback.locator('.progress a').nth(3).click()
-  await fallback.locator('.playing[data-chapter="3"]').waitFor({ timeout: 5000 })
-  assert.ok(await fallback.locator('#inference .lines').isVisible())
   const phone = await browser.newPage({
     viewport: { width: 393, height: 852 },
     deviceScaleFactor: 2,
@@ -150,15 +176,13 @@ try {
   })
   phone.on('pageerror', (e) => errors.push(e.message))
   await phone.goto(url)
-  await phone.locator('.journey.playing').waitFor({ timeout: 6000 })
+  await phone.locator('.ride').waitFor({ timeout: 6000 })
   const session = await phone.context().newCDPSession(phone)
   const touch = (type, y) =>
     session.send('Input.dispatchTouchEvent', {
       type,
       touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }],
     })
-  const shotCanvas = () => phone.locator('canvas').screenshot()
-  const start = await shotCanvas()
   await touch('touchStart', 710)
   for (let step = 1; step <= 10; step++) {
     await touch('touchMove', 710 - 55 * step)
@@ -167,10 +191,10 @@ try {
   await phone.waitForTimeout(120)
   await phone.screenshot({ path: '.cache/motion.png' })
   assert.ok((await phone.evaluate(() => scrollY)) > 100)
-  assert.ok(!start.equals(await shotCanvas()), 'The plane should move with a swipe')
+  assert.match(await phone.locator('.storm-page').evaluate((el) => el.style.clipPath), /polygon/)
   await touch('touchEnd')
   await phone.waitForTimeout(900)
-  assert.equal(await phone.locator('.journey').getAttribute('data-chapter'), '1')
+  assert.equal(await phone.locator('.ride').getAttribute('data-chapter'), '1')
   for (const [width, height] of [
     [393, 852],
     [320, 568],
@@ -179,23 +203,22 @@ try {
     [1280, 720],
   ]) {
     await phone.setViewportSize({ width, height })
-    for (const i of [0, 1, 2, 3, 4, 5, 3, 1, 0]) {
-      const section = phone.locator('.frame').nth(i)
+    for (const i of [0, 1, 2, 3, 4, 5, 6, 3, 1, 0]) {
+      const section = phone.locator('.page').nth(i)
       await section.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
-      await phone.locator('.playing[data-chapter="' + i + '"]').waitFor({ timeout: 2500 })
-      assert.ok(
-        await section.locator('img').evaluate(async (img) => {
-          await img.decode()
-          return img.naturalWidth > 400
-        }),
-      )
-      const visible = await section.locator('.lines').evaluate((el) => {
+      await phone.locator('.ride[data-chapter="' + i + '"]').waitFor({ timeout: 2500 })
+      await section.locator('img').evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())))
+      const visible = await section.locator('.spread').evaluate((el) => {
         const rect = el.getBoundingClientRect()
         return (
-          getComputedStyle(el).visibility === 'visible' &&
-          rect.top >= document.querySelector('header').getBoundingClientRect().bottom - 1 &&
-          rect.bottom <= document.querySelector('.hud').getBoundingClientRect().top + 1 &&
-          document.documentElement.scrollWidth === innerWidth
+          Math.abs(rect.top) < 2 &&
+          !el.inert &&
+          document.documentElement.scrollWidth === innerWidth &&
+          Array.from(el.querySelectorAll('a,button,h2')).every((c) => {
+            if (c.offsetWidth === 0) return true
+            const bounds = c.getBoundingClientRect()
+            return bounds.left >= 0 && bounds.right <= innerWidth + 2 && bounds.bottom <= rect.bottom + 2
+          })
         )
       })
       assert.ok(visible, 'Overlapping chapter ' + i + ' at ' + width + 'x' + height)
