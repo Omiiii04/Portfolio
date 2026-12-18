@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Download, Mail, Search, X, Check, Copy } from 'lucide-react'
-import { PROFILE, EXPERIENCE } from '../src/data/portfolio'
+import { PROFILE, EXPERIENCE, SKILL_GROUPS, CERTIFICATIONS, ACHIEVEMENTS } from '../src/data/portfolio'
 import { studies, pathFor, otherWork, resume, availability } from './work'
 
-export const nav = ['Home', 'Work', 'Experience', 'Contact']
+import { sections, courses } from './chapters'
 export type Panel = 'search' | 'recruiter' | 'menu'
 export function DownloadCV() {
   return (
@@ -57,13 +57,21 @@ export function CopyEmail() {
   )
 }
 const items = [
-  ...nav.map((name) => ({
+  ...sections.map(({ id, name }) => ({
     name,
-    href: '/#' + (name === 'Home' ? 'main' : name.toLowerCase()),
+    href: '/#' + id,
     keys:
-      name === 'Experience'
-        ? 'about internships education college achievements hackathons awards google aicte'
-        : '',
+      (
+        {
+          work: 'work demos code',
+          skills: SKILL_GROUPS.flatMap((g) => g.items).join(' ') + ' LM Studio Ollama Conda VS Code WSL',
+          experience: 'internships google aicte',
+          education: 'college degree SGPA',
+          coursework: courses.join(' '),
+          achievements: 'hackathons ' + ACHIEVEMENTS.map((a) => a.title).join(' '),
+          certifications: CERTIFICATIONS.map((c) => c.title + ' ' + c.issuer).join(' '),
+        } as Record<string, string>
+      )[id] || '',
     kind: 'Section',
   })),
   ...studies.map((p) => ({
@@ -121,8 +129,9 @@ export function Tools({
         </h2>
         {panel === 'menu' ? (
           <div className="mobile-links">
-            {nav.map((n) => (
-              <a key={n} href={'/#' + (n === 'Home' ? 'main' : n.toLowerCase())} onClick={close}>
+            <button onClick={() => open('search')}>Search portfolio</button>
+            {sections.map(({ id, name: n }) => (
+              <a key={n} href={'/#' + id} onClick={close}>
                 {n}
               </a>
             ))}
@@ -143,6 +152,13 @@ export function Tools({
             <p>
               IIT Bombay Hackathon top 5, Smart India Hackathon 2024 finalist and VIT Code Apex rank 7.
             </p>
+            <div className="jump-list">
+              {sections.slice(1).map((s) => (
+                <a href={'/#' + s.id} onClick={close} key={s.id}>
+                  {s.name}
+                </a>
+              ))}
+            </div>
             <div className="actions">
               <DownloadCV />
               <a className="btn primary" href={'mailto:' + PROFILE.email}>

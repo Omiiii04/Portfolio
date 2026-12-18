@@ -1,16 +1,11 @@
-import { drawPassage } from './passage'
-// Pin the outgoing illustration during a turn. Native document positions
-// remain the targets for deep links, keyboard navigation and history.
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { passage } from './passage'
 export function directRide(root: HTMLElement, change: (i: number) => void) {
   const pages = Array.from(root.querySelectorAll<HTMLElement>('.page'))
   const art = pages.map((p) => p.querySelector<HTMLElement>('.spread')!)
-  const canvas = root.querySelector<HTMLCanvasElement>('.passage')!
-  const ctx = canvas.getContext('2d')
-  const ledge = root.querySelector<HTMLElement>('.ledge')!
-  const glow = ledge.querySelector<HTMLElement>('span')!
-  let compassX = 0,
-    compassY = 0
-  let painted = false
+  gsap.registerPlugin(ScrollTrigger)
+  const world = passage(root)
   const still = matchMedia('(prefers-reduced-motion: reduce)')
   let starts: number[] = [],
     heights: number[] = [],
@@ -22,48 +17,25 @@ export function directRide(root: HTMLElement, change: (i: number) => void) {
   const clamp = (x: number) => Math.max(0, Math.min(1, x))
   function draw() {
     frame = 0
-    const h = innerHeight,
-      y = Math.max(0, scrollY)
-    let chapter = 0
-    let traversing = false
-    const w = innerWidth
+    const y = Math.max(0, scrollY),
+      h = innerHeight
+    let p = 0
+    for (let i = 1; i < pages.length; i++) p += clamp((y + h - starts[i]) / h)
+    const chapter = Math.round(p)
+    world.draw(still.matches ? chapter : p, still.matches)
     for (let j = 0; j < pages.length; j++) {
-      const top = starts[j] - y
-      if (top < h * 0.51) chapter = j
       const el = art[j]
-      if (still.matches || top > h || top + heights[j] < -h) {
-        if (el.hasAttribute('style')) el.removeAttribute('style')
+      const delta = p - j
+      if (still.matches) {
+        el.removeAttribute('style')
         continue
       }
-      const entering = clamp(top / h)
-      const leaving = clamp((h - top - heights[j]) / h)
-      // The next destination is visible inside the rotating compass.
-      if (entering > 0) {
-        const progress = 1 - entering
-        const arc = Math.sin(progress * Math.PI) * entering
-        // Start the first aperture at the light in the traveler's hand.
-        const launch = j === 1 ? entering ** 4 : 0
-        const x = w * (0.5 + (j % 2 ? -0.27 : 0.26) * arc) + (compassX - w / 2) * launch
-        const cy = h * (0.5 + 0.12 * arc) + (compassY - h / 2) * launch
-        const radius = Math.hypot(w, h) * 0.62 * progress ** 2.1
-        el.style.clipPath = 'circle(' + radius + 'px at ' + x + 'px ' + cy + 'px)'
-        if (ctx) {
-          drawPassage(ctx, w, h, x, cy, radius, progress, j)
-          painted = true
-          traversing = true
-        }
-      } else el.style.clipPath = 'none'
-      el.style.pointerEvents = entering > 0.4 || leaving > 0.4 ? 'none' : ''
-      el.style.setProperty('--reveal', String(clamp(1 - 2.7 * leaving - 2.9 * entering)))
-      el.style.transform = 'translate3d(0,' + Math.round(h * (leaving - entering)) + 'px,0)'
-      el.style.setProperty('--in', String(entering))
-      el.style.setProperty('--out', String(leaving))
+      const opacity = clamp(1 - 3.7 * Math.abs(delta))
+      el.style.opacity = String(opacity)
+      el.style.pointerEvents = opacity < 0.3 ? 'none' : ''
+      el.style.transform = 'translateY(' + delta * h * 0.77 + 'px)'
     }
-    if (ctx && painted && !traversing) {
-      ctx.clearRect(0, 0, w, h)
-      painted = false
-    }
-    if (last !== chapter) {
+    if (chapter !== last) {
       last = chapter
       change(chapter)
     }
@@ -71,12 +43,7 @@ export function directRide(root: HTMLElement, change: (i: number) => void) {
   function measure() {
     starts = pages.map((p) => p.offsetTop)
     heights = pages.map((p) => p.offsetHeight)
-    compassX = ledge.offsetLeft + glow.offsetLeft
-    compassY = ledge.offsetTop + glow.offsetTop + innerHeight - heights[0]
-    const scale = Math.min(1.5, window.devicePixelRatio)
-    canvas.width = innerWidth * scale
-    canvas.height = innerHeight * scale
-    ctx?.setTransform(scale, 0, 0, scale, 0, 0)
+    world.resize()
     origin = scrollY
     draw()
   }
@@ -98,22 +65,23 @@ export function directRide(root: HTMLElement, change: (i: number) => void) {
     }
     origin = y
   }
-  let flight = 0
+  let flight: gsap.core.Tween | undefined
   function stop() {
-    cancelAnimationFrame(flight)
-    flight = 0
+    flight?.kill()
+    flight = undefined
     window.clearTimeout(idle)
   }
-  // Finish a wheel or touch gesture with an interruptible glide.
   function fly(start: number, end: number) {
-    const duration = 360 + (620 * Math.abs(end - start)) / innerHeight
-    const begin = performance.now()
-    function step(time: number) {
-      const t = clamp((time - begin) / duration)
-      window.scrollTo({ top: start + (end - start) * t * t * (3 - 2 * t), behavior: 'instant' })
-      flight = t === 1 ? 0 : requestAnimationFrame(step)
-    }
-    flight = requestAnimationFrame(step)
+    const camera = { y: start }
+    flight = gsap.to(camera, {
+      y: end,
+      duration: 0.42 + (1.15 * Math.abs(end - start)) / innerHeight,
+      ease: 'power1.inOut',
+      onUpdate: () => window.scrollTo({ top: camera.y, behavior: 'instant' }),
+      onComplete: () => {
+        flight = undefined
+      },
+    })
   }
   function hold() {
     stop()
@@ -144,11 +112,67 @@ export function directRide(root: HTMLElement, change: (i: number) => void) {
     if (!touching && !still.matches && !flight) idle = window.setTimeout(finish, 200)
     if (!frame) frame = requestAnimationFrame(draw)
   }
+  // The visible text moves independently of its page during a transition.
+  // Keep nested links within the chapter's fully readable scroll range.
+  let pendingLink = 0
+  function followLink() {
+    cancelAnimationFrame(pendingLink)
+    pendingLink = requestAnimationFrame(() => {
+      const target = document.getElementById(location.hash.slice(1))
+      const section = target?.closest<HTMLElement>('.page')
+      if (!target || !section) return
+      const i = pages.indexOf(section)
+      if (i < 0) return
+      stop()
+      const offset =
+        target === section ? 0 : target.getBoundingClientRect().top - art[i].getBoundingClientRect().top
+      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 90
+      origin = starts[i] + Math.max(0, Math.min(heights[i] - innerHeight, offset - margin))
+      window.scrollTo({ top: origin, behavior: 'instant' })
+      request()
+    })
+  }
+  function followClick(event: MouseEvent) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return
+    const link = event.target instanceof Element && event.target.closest('a')
+    if (!link || link.origin !== location.origin || link.pathname !== location.pathname || !link.hash)
+      return
+    const target = document.getElementById(link.hash.slice(1))
+    if (!target) return
+    const i = pages.indexOf(target)
+    // Play the whole transition for adjacent stops. Distant links jump directly.
+    if (i >= 0 && !still.matches && Math.abs(i - last) === 1) {
+      event.preventDefault()
+      stop()
+      if (location.hash !== link.hash) history.pushState(null, '', link.hash)
+      origin = starts[i]
+      fly(scrollY, origin)
+    } else if (link.hash === location.hash) followLink()
+  }
   const interruptions = ['wheel', 'keydown', 'pointerdown', 'hashchange']
   interruptions.forEach((key) => window.addEventListener(key, stop, { passive: true }))
   measure()
   const observer = new ResizeObserver(measure)
   pages.forEach((p) => observer.observe(p))
+  const trigger = ScrollTrigger.create({
+    trigger: root,
+    start: 'top top',
+    end: 'bottom bottom',
+    onUpdate: request,
+    onRefresh: measure,
+  })
+  followLink()
+  if (location.hash) window.addEventListener('load', followLink, { once: true })
+  window.addEventListener('hashchange', followLink)
+  document.addEventListener('click', followClick)
   window.addEventListener('scroll', request, { passive: true })
   window.addEventListener('resize', measure)
   window.addEventListener('touchstart', hold, { passive: true })
@@ -159,6 +183,12 @@ export function directRide(root: HTMLElement, change: (i: number) => void) {
   return () => {
     stop()
     interruptions.forEach((key) => window.removeEventListener(key, stop))
+    cancelAnimationFrame(pendingLink)
+    window.removeEventListener('load', followLink)
+    window.removeEventListener('hashchange', followLink)
+    document.removeEventListener('click', followClick)
+    trigger.kill()
+    world.destroy()
     observer.disconnect()
     window.clearTimeout(idle)
     window.removeEventListener('touchstart', hold)

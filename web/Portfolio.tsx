@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowDown,
+  Wrench,
   ArrowUp,
   ArrowUpRight,
   ArrowLeft,
@@ -18,16 +18,16 @@ import {
   ChevronDown,
   Mail,
 } from 'lucide-react'
-import { PROFILE, ACHIEVEMENTS, EXPERIENCE, CERTIFICATIONS } from '../src/data/portfolio'
+import { PROFILE, SKILL_GROUPS, ACHIEVEMENTS, EXPERIENCE, CERTIFICATIONS } from '../src/data/portfolio'
 import { studies, pathFor, otherWork, availability, type Study } from './work'
-import { DownloadCV, Tools, Socials, CopyEmail, nav, type Panel } from './Tools'
+import { DownloadCV, Tools, Socials, CopyEmail, type Panel } from './Tools'
 import { Lab, Explorer } from './Lab'
 import { Sound } from './Sound'
 import { directRide } from './ride'
 import { route, verdict, claims } from './scenarios'
-const chapters = ['main', 'work', 'experience', 'contact']
-const icons = [House, Layers3, BookOpen, Mail]
-type Detail = 'projects' | 'experience' | 'claim' | 'routing' | 'mission'
+import { chapters, courses } from './chapters'
+const icons = [House, Layers3, Wrench, BookOpen, Mail]
+type Detail = 'about' | 'projects' | 'experience' | 'claim' | 'routing' | 'mission'
 
 function Details({ which, close }: { which: Detail; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -57,6 +57,7 @@ function Details({ which, close }: { which: Detail; close: () => void }) {
         <h2 id="detail-heading">
           {
             {
+              about: 'About Om',
               projects: 'Project index',
               mission: 'Guide the airship',
               experience: 'Experience & education',
@@ -65,7 +66,16 @@ function Details({ which, close }: { which: Detail; close: () => void }) {
             }[which]
           }
         </h2>
-        {which === 'mission' ? (
+        {which === 'about' ? (
+          <>
+            <h3>{PROFILE.name} · AI/ML Engineer</h3>
+            {PROFILE.aboutParagraphs.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+            <p>{availability}. Based in Pune, India.</p>
+            <Socials />
+          </>
+        ) : which === 'mission' ? (
           <Mission />
         ) : which === 'claim' || which === 'routing' ? (
           <Lab study={studies[which === 'claim' ? 0 : 1]} />
@@ -150,7 +160,7 @@ function Mission() {
     <div className="mission">
       <p>
         An airship is heading into a storm. The captain has an old report saying the northern pass is
-        clear. Which reports should the observatory trust?
+        clear. Which reports should the crew trust?
       </p>
       <div className="sources">
         {claims[2].evidence.map(([name, txt], i) => (
@@ -204,27 +214,17 @@ function Mission() {
   )
 }
 
-function Art({ name }: { name: string }) {
-  const foreground = name === 'voyager'
-  const first = foreground || name === 'horizon'
-  return (
-    <img
-      className={'art ' + name}
-      alt=""
-      width={foreground ? 1254 : 1672}
-      height={foreground ? 1254 : 941}
-      src={'/' + name + '.webp'}
-      sizes={foreground ? '(max-width:700px) 360px, 45vw' : '(max-width:700px) 500px, 100vw'}
-      srcSet={
-        foreground
-          ? '/voyager-small.webp 768w, /voyager.webp 1254w'
-          : `/${name}-small.webp 1024w, /${name}.webp 1672w`
-      }
-      loading={first ? 'eager' : 'lazy'}
-      fetchPriority={first ? 'high' : 'low'}
-    />
-  )
-}
+const kit = SKILL_GROUPS.map((group) => ({
+  ...group,
+  items: [
+    ...group.items,
+    ...(group.title === 'Tools and MLOps'
+      ? ['GitHub', 'WSL', 'Conda', 'VS Code', 'LM Studio', 'Ollama']
+      : group.title === 'ML and data'
+        ? ['Machine learning', 'Generative AI']
+        : []),
+  ],
+}))
 
 function Story({
   show,
@@ -239,39 +239,55 @@ function Story({
   useEffect(() => directRide(root.current!, change), [change])
   return (
     <div className="ride" data-chapter={current} ref={root}>
+      <div className="world" aria-hidden="true">
+        {chapters.map((c, i) => (
+          <img
+            key={c.id}
+            className="vista"
+            alt=""
+            src={'/' + c.art + '.webp'}
+            srcSet={`/${c.art}-small.webp 1024w, /${c.art}.webp 1672w`}
+            sizes={i ? '100vw' : '(orientation: portrait) 160vh, 100vw'}
+            fetchPriority={i ? 'low' : 'high'}
+          />
+        ))}
+        <div className="distance" />
+        <div className="rampart" />
+        <canvas className="actor" />
+        <div className="cinders">
+          {Array.from({ length: 22 }, (_, i) => (
+            <i
+              key={i}
+              style={{
+                left: ((i * 47) % 100) + '%',
+                bottom: ((i * 31) % 70) + '%',
+                animationDelay: -i * 0.82 + 's',
+                animationDuration: 4 + (i % 6) + 's',
+              }}
+            />
+          ))}
+        </div>
+      </div>
       <section id="main" className="page" aria-label="Introduction">
         <div className="spread cover">
-          <Art name="horizon" />
-          <div className="ledge">
-            <picture>
-              <source media="(max-width: 700px)" srcSet="/voyager-small.webp" />
-              <Art name="voyager" />
-            </picture>
-            <span />
-          </div>
           <div className="identity">
             <h1>
-              <picture>
-                <source media="(max-width: 700px)" srcSet="/wordmark-small.webp" />
-                <img width="1500" height="500" fetchPriority="high" src="/wordmark.webp" alt="Om Apar" />
-              </picture>
+              <img src="/heading.webp" alt="Om Apar" fetchPriority="high" />
             </h1>
             <p className="role">AI/ML Engineer</p>
             <p className="intro">
-              I build AI that checks evidence and keeps working when a model fails.
+              I build AI systems that verify claims, route requests and recover from failures.
             </p>
           </div>
           <a href="#work" className="down">
-            Scroll to explore
-            <ChevronDown size={22} />
+            Scroll to explore <ChevronDown />
           </a>
         </div>
       </section>
-      <section id="work" className="page" aria-label="Selected work">
+      <section id="work" className="page" aria-label="Projects">
         <div className="spread projects">
-          <Art name="gallery" />
           <div className="gallery-body">
-            <h2>Selected work</h2>
+            <h2>Selected projects</h2>
             <div className="index">
               {studies.map((study, i) => (
                 <article key={study.id} className="plaque">
@@ -298,44 +314,102 @@ function Story({
                 All projects <ArrowUpRight size={15} />
               </button>
               <button className="under" onClick={() => show('mission')}>
-                <Orbit size={17} /> Guide the airship
+                <Orbit size={17} />
+                Guide the airship
               </button>
             </div>
           </div>
-          <a className="down" href="#experience">
-            My journey <ChevronDown size={20} />
+          <a className="down" href="#skills">
+            Skills
+            <ChevronDown />
           </a>
         </div>
       </section>
-      <section id="experience" className="page" aria-label="Experience">
-        <span id="about" />
-        <div className="spread journal">
-          <Art name="logbook" />
-          <div className="log">
-            <span className="location">Pune, India</span>
-            <h2>My journey</h2>
-            <p>
-              I’m Om, a computer science student graduating in 2027. My first ML internship focused on
-              training models more efficiently. My next one took me into deployment.
-            </p>
-            <p>
-              At AICTE–Edu Skills, I cut deployment time by 40% with Docker and CI/CD. I also reached the
-              Smart India Hackathon finals and placed in the top five at IIT Bombay’s hackathon.
-            </p>
-            <div className="choices">
-              <button className="action" onClick={() => show('experience')}>
-                My experience
-              </button>
-              <a className="under" href="#contact">
-                Contact me <ArrowDown size={17} />
-              </a>
-            </div>
+      <section className="page" id="skills" aria-label="Technical skills">
+        <div className="spread toolkit">
+          <div className="fieldbook">
+            <h2>Technical skills</h2>
+            <dl>
+              {kit.map((g) => (
+                <div key={g.title}>
+                  <dt>{g.title}</dt>
+                  <dd>{g.items.join(' · ')}</dd>
+                </div>
+              ))}
+            </dl>
+            <section id="certifications">
+              <h3>
+                <a href="#certifications">Certifications</a>
+              </h3>
+              {CERTIFICATIONS.map((c) => (
+                <p key={c.title}>
+                  <strong>
+                    {c.title.startsWith('Supervised')
+                      ? 'Supervised Machine Learning — Regression & Classification'
+                      : c.title}
+                  </strong>{' '}
+                  · {c.issuer}
+                </p>
+              ))}
+            </section>
           </div>
+          <a className="down" href="#experience">
+            Experience
+            <ChevronDown />
+          </a>
+        </div>
+      </section>
+      <section className="page" id="experience" aria-label="Experience">
+        <div className="spread journal">
+          <div className="fieldbook">
+            <h2>Experience</h2>
+            {EXPERIENCE.slice(0, 2).map((x) => (
+              <article key={x.role}>
+                <h4>{x.role}</h4>
+                <small>{x.period}</small>
+                <p>{x.detail}</p>
+              </article>
+            ))}
+            <section id="education">
+              <h3>
+                <a href="#education">Education</a>
+              </h3>
+              <p>
+                {EXPERIENCE[2].role} · 2023–2027 · <strong>9.71/10 SGPA</strong>
+              </p>
+            </section>
+            <section id="coursework">
+              <h3>
+                <a href="#coursework">Coursework</a>
+              </h3>
+              <p>{courses.join(' · ')}</p>
+            </section>
+            <section id="achievements">
+              <h3>
+                <a href="#achievements">Achievements</a>
+              </h3>
+              <p>SGPA above 9.5 throughout my undergraduate studies.</p>
+              <ul>
+                {ACHIEVEMENTS.map((a) => (
+                  <li key={a.title}>
+                    <strong>{a.title}</strong> · {a.metric === 'SIH' ? '' : a.metric + ' · '}
+                    {a.detail}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <button className="under" onClick={() => show('experience')}>
+              My experience <ArrowUpRight size={15} />
+            </button>
+          </div>
+          <a className="down" href="#contact">
+            Contact
+            <ChevronDown />
+          </a>
         </div>
       </section>
       <section id="contact" className="page" aria-label="Contact">
         <div className="spread harbor-page">
-          <Art name="harbor" />
           <div className="outro">
             <p className="location">{availability}</p>
             <h2>Let’s talk</h2>
@@ -346,17 +420,14 @@ function Story({
             <div className="choices">
               <DownloadCV />
               <a className="under" href="#main">
-                Back to the start <ArrowUp size={17} />
+                Back to the start
+                <ArrowUp size={17} />
               </a>
             </div>
             <Socials />
           </div>
         </div>
       </section>
-      <canvas className="passage" aria-hidden="true" />
-      <div className="links">
-        <Socials />
-      </div>
     </div>
   )
 }
@@ -410,6 +481,15 @@ export function Portfolio({ project }: { project?: Study }) {
   const [current, change] = useState(project ? 1 : 0)
   const [detail, show] = useState<Detail | null>(null)
   useEffect(() => {
+    function follow() {
+      if (!project && location.hash === '#about') show('about')
+      else show(null)
+    }
+    follow()
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [project])
+  useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
@@ -431,20 +511,18 @@ export function Portfolio({ project }: { project?: Study }) {
             <img src="/mark.svg" alt="" width="62" height="55" /> <span>Om Apar</span>
           </a>
           {!project && (
-            <div className="quick">
-              <button onClick={() => show('projects')}>Project index</button>
-              <i />
+            <div className="command">
+              <a href="#about">About</a>
+              <a href="#achievements">Achievements</a>
               <button onClick={() => open('recruiter')}>Recruiter view</button>
-              <i />
-              <DownloadCV />
             </div>
           )}
           <nav aria-label="Portfolio">
-            {nav.map((n, i) => (
+            {chapters.map(({ name: n, id }, i) => (
               <a
                 key={n}
                 aria-current={!project && current === i ? 'location' : undefined}
-                href={'/#' + chapters[i]}
+                href={'/#' + id}
               >
                 {!project && <NavIcon index={i} />}
                 {n}
@@ -452,7 +530,6 @@ export function Portfolio({ project }: { project?: Study }) {
             ))}
           </nav>
           <div className="tools">
-            {!project && <Sound chapter={current} />}
             <button
               className="find"
               title="Search portfolio (Ctrl or ⌘ + K)"
@@ -466,6 +543,12 @@ export function Portfolio({ project }: { project?: Study }) {
               <Menu />
             </button>
           </div>
+          {!project && (
+            <div className="links">
+              <Socials />
+              <Sound chapter={current} />
+            </div>
+          )}
         </div>
       </header>
 
@@ -498,7 +581,16 @@ export function Portfolio({ project }: { project?: Study }) {
           </div>
         </footer>
       )}
-      {detail && <Details which={detail} close={() => show(null)} />}
+      {detail && (
+        <Details
+          which={detail}
+          close={() => {
+            if (detail === 'about' && location.hash === '#about')
+              history.replaceState(null, '', location.pathname + location.search)
+            show(null)
+          }}
+        />
+      )}
       {panel && <Tools key={panel} panel={panel} close={() => open(null)} open={open} />}
     </>
   )

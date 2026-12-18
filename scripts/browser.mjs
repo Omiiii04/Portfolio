@@ -21,6 +21,22 @@ try {
   await p.locator('.ride').waitFor()
   await p.evaluate(() => document.fonts.ready)
   await shot('desktop')
+  await p.locator('.command a[href="#about"]').click()
+  await p.getByText('About Om', { exact: true }).waitFor()
+  await p.keyboard.press('Escape')
+  assert.equal(await p.locator('nav a').count(), 5)
+  for (const id of [
+    'work',
+    'skills',
+    'certifications',
+    'experience',
+    'education',
+    'coursework',
+    'achievements',
+    'contact',
+  ]) {
+    assert.equal(await p.locator('#' + id).count(), 1)
+  }
   await button('Recruiter view').click()
   await p.locator('dialog').waitFor()
   const [download] = await Promise.all([p.waitForEvent('download'), p.locator('dialog .resume').click()])
@@ -33,8 +49,32 @@ try {
   await p.getByText(/No matches/).waitFor()
   await p.keyboard.press('Escape')
   const at = (i) => p.locator('.ride[data-chapter="' + i + '"]').waitFor()
+  assert.equal(
+    await p.evaluate(() =>
+      performance.getEntriesByType('resource').some((r) => r.name.endsWith('.mp3')),
+    ),
+    false,
+  )
   await button('Story sound').click()
+  await p.locator('.sound[aria-busy="false"]').waitFor()
   assert.equal(await button('Story sound').getAttribute('aria-pressed'), 'true')
+  // Test the player controls without depending on Spotify's network availability.
+  await p.route('https://open.spotify.com/embed/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<main>Album</main>' }),
+  )
+  assert.equal(await p.locator('.ost-player').count(), 0)
+  await button('Anime OST').click()
+  const embed = p.locator('.ost-player iframe')
+  assert.equal(await button('Story sound').getAttribute('aria-pressed'), 'false')
+  assert.equal(
+    await embed.getAttribute('src'),
+    'https://open.spotify.com/embed/album/0gMoOLPKG4aXONDKFnSogc?theme=0',
+  )
+  await button('Compact player').click()
+  assert.equal(await embed.getAttribute('height'), '152')
+  await button('Story sound').click()
+  await p.locator('.sound[aria-busy="false"]').waitFor()
+  assert.equal(await p.locator('.ost-player').count(), 0)
   await p.locator('.cover .down').click()
   await at(1)
   await button('All projects').click()
@@ -54,6 +94,7 @@ try {
   await p.getByText(/No compatible worker/).waitFor()
   await p.keyboard.press('Escape')
   await button('Story sound').click()
+  assert.equal(await button('Story sound').getAttribute('aria-pressed'), 'false')
   await p.locator('.index button').first().click()
   const claim = p.locator('dialog .chapter'),
     router = claim
@@ -110,10 +151,13 @@ try {
   await p.goto(url)
   await p.locator('.ride').waitFor()
   await shot('phone')
+  await button('Anime OST').click()
+  await button('Close soundtrack').click()
+  assert.equal(await p.locator('.ost-player').count(), 0)
   await button('Menu').click()
   await p.locator('dialog').getByText('Experience').click()
   await p.waitForURL('**/#experience')
-  await at(2)
+  await at(3)
   await button('My experience').click()
   assert.equal(await p.locator('.history').count(), 3)
   await p.keyboard.press('Escape')
@@ -122,7 +166,7 @@ try {
   await p.getByRole('searchbox').fill('contact')
   await p.keyboard.press('Enter')
   await p.waitForURL('**/#contact')
-  await at(3)
+  await at(4)
   await shot('phone-contact')
   assert.ok(await p.locator('#contact').evaluate((el) => el.getBoundingClientRect().top < innerHeight))
   await p.goto(url)
@@ -135,7 +179,9 @@ try {
   await mouse.locator('.cover').waitFor()
   await mouse.mouse.wheel(0, 300)
   await mouse.waitForFunction(
-    () => document.querySelector('.projects').style.clipPath.startsWith('circle'),
+    () =>
+      document.querySelector('.actor.ready') &&
+      Number(document.querySelector('.cover').style.opacity) < 0.5,
     null,
     { timeout: 4000 },
   )
@@ -146,6 +192,19 @@ try {
   await mouse.waitForFunction(() => scrollY <= 1, null, { timeout: 3500 })
   await mouse.locator('nav a[href="/#work"]').click()
   await mouse.locator('.ride[data-chapter="1"]').waitFor({ timeout: 3000 })
+  await mouse.locator('.command a[href="#achievements"]').click()
+  await mouse.waitForFunction(
+    () => {
+      const el = document.getElementById('achievements')
+      return (
+        el.getBoundingClientRect().top > 80 &&
+        el.getBoundingClientRect().bottom < innerHeight &&
+        Number(el.closest('.spread').style.opacity) > 0.98
+      )
+    },
+    null,
+    { timeout: 3000 },
+  )
   await mouse.close()
   const phone = await browser.newPage({
     viewport: { width: 393, height: 852 },
@@ -171,9 +230,14 @@ try {
   await phone.waitForTimeout(120)
   await phone.screenshot({ path: '.cache/motion.png' })
   assert.ok((await phone.evaluate(() => scrollY)) > 100)
-  assert.match(await phone.locator('.projects').evaluate((el) => el.style.clipPath), /circle/)
+  assert.ok(
+    await phone
+      .locator('.vista')
+      .first()
+      .evaluate((el) => el.style.transform.includes('rotate(')),
+  )
   await touch('touchEnd')
-  await phone.waitForTimeout(1250)
+  await phone.waitForTimeout(1750)
   assert.equal(await phone.locator('.ride').getAttribute('data-chapter'), '1')
   for (const [width, height] of [
     [393, 852],
@@ -183,7 +247,7 @@ try {
     [1280, 720],
   ]) {
     await phone.setViewportSize({ width, height })
-    for (const i of [0, 1, 2, 3, 2, 1, 0]) {
+    for (const i of [0, 1, 2, 3, 4, 3, 2, 1, 0]) {
       const section = phone.locator('.page').nth(i)
       await section.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
       await phone.locator('.ride[data-chapter="' + i + '"]').waitFor({ timeout: 2500 })
@@ -205,6 +269,23 @@ try {
     }
   }
   await phone.screenshot({ path: '.cache/mobile-return.png' })
+  await phone.setViewportSize({ width: 320, height: 568 })
+  for (const id of ['education', 'main', 'certifications', 'coursework', 'achievements']) {
+    await phone.goto(url + '#' + id)
+    await phone.waitForFunction(
+      (id) => {
+        const el = document.getElementById(id)
+        const y = el.getBoundingClientRect().top
+        return (
+          y >= (id === 'main' ? -1 : 69) &&
+          y < innerHeight - 90 &&
+          Number(el.closest('.page').querySelector('.spread').style.opacity) > 0.98
+        )
+      },
+      id,
+      { timeout: 3000 },
+    )
+  }
   assert.deepEqual(errors, [])
   console.log('Portfolio browser checks passed')
 } finally {
