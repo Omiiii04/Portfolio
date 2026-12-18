@@ -8,7 +8,7 @@ export const pages = [undefined, ...studies].map((project) => ({
   title: project ? project.title + ' | Om Apar' : 'Om Apar | AI/ML Engineer',
   description:
     project?.summary ??
-    'I’m Om, an AI/ML engineer in Pune. Enter The Last Signal, an interactive story about claim verification and distributed inference. Open to internships and 2027 graduate roles.',
+    'I’m Om Apar, an AI/ML engineer in Pune. Explore my projects in claim verification and distributed inference, and try both in an interactive airship simulation.',
   profile: {
     '@context': 'https://schema.org',
     '@type': 'Person',

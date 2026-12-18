@@ -7,12 +7,11 @@ try {
   await page.goto(server.resolvedUrls.local[0])
   await page.locator('.cover').waitFor()
   await page.addStyleTag({
-    content:
-      'header,.footline,.actions{display:none!important}.cover{padding-top:0!important}.bio{padding:0!important}',
+    content: 'header,.links,.down,.passage{display:none!important}.cover{padding:0!important}',
   })
   await page.evaluate(async () => {
     await document.fonts.ready
-    await document.querySelector('.portrait img').decode()
+    await Promise.all([...document.querySelectorAll('.cover img')].map((img) => img.decode()))
   })
   await page.screenshot({ path: 'public/social.png' })
 } finally {

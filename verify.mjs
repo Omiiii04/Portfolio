@@ -37,7 +37,9 @@ if (existsSync('dist/index.html')) {
   }
   for (const asset of [
     'social.png',
-    ...['rampart', 'scout', 'orders', 'breach', 'beacon', 'refuge'].flatMap((n) => [
+    'wordmark.webp',
+    'wordmark-small.webp',
+    ...['horizon', 'voyager', 'gallery', 'logbook', 'harbor'].flatMap((n) => [
       n + '.webp',
       n + '-small.webp',
     ]),

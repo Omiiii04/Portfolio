@@ -33,12 +33,12 @@ function soundtrack() {
   })
   function scene(index: number) {
     const now = ctx.currentTime
-    wet.gain.setTargetAtTime([0.05, 0.26, 0.21, 0.08, 0.035, 0, 0][index], now, 0.3)
-    drones.gain.setTargetAtTime([0.032, 0.018, 0.01, 0, 0.028, 0, 0][index], now, 0.35)
+    wet.gain.setTargetAtTime([0.05, 0.26, 0.21, 0.08][index], now, 0.3)
+    drones.gain.setTargetAtTime([0.032, 0.018, 0.01, 0.028][index], now, 0.35)
     voices.forEach(({ wave, ratio }) =>
-      wave.frequency.setTargetAtTime((index === 4 ? 73.42 : 48.99) * ratio, now, 0.48),
+      wave.frequency.setTargetAtTime((index === 3 ? 73.42 : 48.99) * ratio, now, 0.48),
     )
-    if (index === 4) {
+    if (index === 3) {
       for (const [i, freq] of [293.66, 440, 554.37, 659.25].entries()) {
         const note = ctx.createOscillator(),
           amp = ctx.createGain(),

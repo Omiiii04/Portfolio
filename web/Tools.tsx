@@ -3,7 +3,7 @@ import { ArrowUpRight, Download, Mail, Search, X, Check, Copy } from 'lucide-rea
 import { PROFILE, EXPERIENCE } from '../src/data/portfolio'
 import { studies, pathFor, otherWork, resume, availability } from './work'
 
-export const nav = ['Story', 'Work', 'Experience', 'Contact']
+export const nav = ['Home', 'Work', 'Experience', 'Contact']
 export type Panel = 'search' | 'recruiter' | 'menu'
 export function DownloadCV() {
   return (
@@ -59,7 +59,7 @@ export function CopyEmail() {
 const items = [
   ...nav.map((name) => ({
     name,
-    href: '/#' + name.toLowerCase(),
+    href: '/#' + (name === 'Home' ? 'main' : name.toLowerCase()),
     keys:
       name === 'Experience'
         ? 'about internships education college achievements hackathons awards google aicte'
@@ -122,7 +122,7 @@ export function Tools({
         {panel === 'menu' ? (
           <div className="mobile-links">
             {nav.map((n) => (
-              <a key={n} href={'/#' + n.toLowerCase()} onClick={close}>
+              <a key={n} href={'/#' + (n === 'Home' ? 'main' : n.toLowerCase())} onClick={close}>
                 {n}
               </a>
             ))}

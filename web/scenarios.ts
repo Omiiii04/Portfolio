@@ -16,11 +16,11 @@ export const claims = [
     ],
   },
   {
-    text: 'The north road is clear.',
+    text: 'The northern pass is clear.',
     evidence: [
-      ['Sealed order', 'Noon · Clear', true],
-      ['North watch', 'Dusk · Giant sighted', false],
-      ['Gate patrol', 'Dusk · Road blocked', false],
+      ['Weather log', 'Noon · Clear', true],
+      ['Lookout', 'Dusk · Heavy fog', false],
+      ['Tower', 'Dusk · Pass closed', false],
     ],
   },
 ] as const

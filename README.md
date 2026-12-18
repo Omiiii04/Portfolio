@@ -15,6 +15,6 @@ Vercel can use the checked-in configuration. For other static hosts, set `SITE_U
 ## Content
 
 - `web/work.ts` defines the case studies and project links. The simplified browser examples in `web/scenarios.ts` operate on fictional inputs and never call remote models.
-- The Last Signal is an original interactive fantasy story. The evidence and retry choices in `web/Portfolio.tsx` use the same local logic as the project demos. `web/ride.ts` drives panel reveals from native scrolling. The optional audio in `web/Sound.tsx` is synthesized in the browser and starts muted. Reduced motion keeps the pages in normal document flow.
+- The web portfolio takes visitors from a cliffside observatory to a project gallery, an airship journal and a night harbor. Guide the airship uses the same evidence and retry logic as the two project demos. `web/ride.ts` tracks native scrolling and `web/passage.ts` draws the compass between scenes. The synthesized audio starts muted. Reduced motion keeps the pages in normal document flow.
 - To refresh the link preview, run `node scripts/social.mjs` after building, then rebuild to include the new `public/social.png`.
 - `public/Om-Apar-Resume.pdf` is the phone-free public copy. Check future replacements for private details. The Word source stays outside the website.
