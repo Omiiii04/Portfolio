@@ -16,11 +16,11 @@ export const claims = [
     ],
   },
   {
-    text: 'The bridge is open tonight.',
+    text: 'The north road is clear.',
     evidence: [
-      ['Old photo', 'Last year · Open', true],
-      ['Traffic police', '11:38 pm · Closed', false],
-      ['River patrol', '11:41 pm · Flooded', false],
+      ['Sealed order', 'Noon · Clear', true],
+      ['North watch', 'Dusk · Giant sighted', false],
+      ['Gate patrol', 'Dusk · Road blocked', false],
     ],
   },
 ] as const

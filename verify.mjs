@@ -37,7 +37,10 @@ if (existsSync('dist/index.html')) {
   }
   for (const asset of [
     'social.png',
-    ...['storm', 'home', 'crossing', 'rider'].flatMap((n) => [n + '.webp', n + '-small.webp']),
+    ...['rampart', 'scout', 'orders', 'breach', 'beacon', 'refuge'].flatMap((n) => [
+      n + '.webp',
+      n + '-small.webp',
+    ]),
     'Om-Apar-Resume.pdf',
   ])
     assert.ok(readFileSync('dist/' + asset).length > 10000)

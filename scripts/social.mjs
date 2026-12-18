@@ -8,7 +8,7 @@ try {
   await page.locator('.cover').waitFor()
   await page.addStyleTag({
     content:
-      'header,.bio-links,.bio .go,.seal{display:none}.cover h1{top:7%;height:46%}.cover .bio{bottom:15%;width:25%}.bio h2{font-size:34px}.bio p{font-size:19px}',
+      'header,.footline,.actions{display:none!important}.cover{padding-top:0!important}.bio{padding:0!important}',
   })
   await page.evaluate(async () => {
     await document.fonts.ready

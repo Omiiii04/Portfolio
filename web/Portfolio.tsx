@@ -119,15 +119,15 @@ function Art({ name, alt = '' }: { name: string; alt?: string }) {
     <img
       className={'print ' + name}
       alt={alt}
-      width={name === 'rider' ? 1536 : 1672}
-      height={name === 'rider' ? 1024 : 941}
+      width={name === 'scout' ? 1254 : 1672}
+      height={name === 'scout' ? 1254 : 941}
       src={'/' + name + '.webp'}
       srcSet={
-        '/' + name + '-small.webp 930w, /' + name + '.webp ' + (name === 'rider' ? 1536 : 1672) + 'w'
+        '/' + name + '-small.webp 930w, /' + name + '.webp ' + (name === 'scout' ? 1254 : 1672) + 'w'
       }
       sizes="(max-width: 650px) 440px, 100vw"
-      loading={name === 'rider' ? 'eager' : 'lazy'}
-      fetchPriority={name === 'rider' ? 'high' : 'low'}
+      loading={name === 'scout' || name === 'rampart' ? 'eager' : 'lazy'}
+      fetchPriority={name === 'scout' || name === 'rampart' ? 'high' : 'low'}
     />
   )
 }
@@ -160,66 +160,58 @@ function Story({
     <div ref={root} className="ride" data-chapter={current}>
       <section className="page" id="main" aria-label="Introduction">
         <div className="spread cover">
-          <h1 aria-label="Om Apar">
-            <svg viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
-              <text x="-4" y="233" textLength="993" lengthAdjust="spacingAndGlyphs">
-                OM APAR
-              </text>
-            </svg>
-          </h1>
+          <Art name="rampart" alt="An ancient stone giant watches over the outer wall." />
           <div className="portrait">
-            <Art name="rider" />
+            <Art name="scout" />
           </div>
+          <div className="embers" aria-hidden="true" />
           <div className="bio">
-            <p className="location">
-              <i />
-              Pune, India
+            <p className="location">AI/ML Engineer</p>
+            <h1>Om Apar</h1>
+            <p>
+              I’m based in Pune. I build AI systems that check claims and reroute requests when a model
+              fails.
             </p>
-            <h2>AI/ML Engineer</h2>
-            <p>I’m Om. I build AI that checks claims and keeps working when a model fails.</p>
-            <a className="go" href="#story">
-              Start the story <ArrowDown size={19} />
-            </a>
-            <div className="bio-links">
-              <Socials />
-              <button onClick={recruiter}>
-                Recruiter view <ArrowUpRight size={16} />
+            <div className="actions">
+              <a className="go" href="#story">
+                Enter the city <ArrowRight size={19} />
+              </a>
+              <button className="under" onClick={recruiter}>
+                Recruiter view <ArrowUpRight size={17} />
               </button>
             </div>
           </div>
-          <a className="seal" aria-label="Scroll to ride ✦ Scroll to ride ✦" href="#story">
-            <svg viewBox="0 0 120 120" aria-hidden="true">
-              <defs>
-                <path id="round" d="M60 60 m-46 0a46 46 0 1 1 92 0a46 46 0 1 1 -92 0" />
-              </defs>
-              <text>
-                <textPath href="#round" textLength="289">
-                  SCROLL TO RIDE ✦ SCROLL TO RIDE ✦{' '}
-                </textPath>
-              </text>
-            </svg>
-            <ArrowDown size={52} strokeWidth={2.5} />
-          </a>
+          <div className="footline">
+            <Socials />
+            <a className="seal" href="#story">
+              <span />
+              Scroll to explore
+              <ArrowDown size={16} />
+            </a>
+            <span className="place">Pune, India</span>
+          </div>
         </div>
       </section>
-      <section className="page" id="story" aria-label="Last Ride Home">
+      <section className="page" id="story" aria-label="The Last Signal">
         <div className="spread storm-page">
-          <Art name="storm" alt="At the handlebars, facing the steel bridge in a midnight downpour." />
-          <div className="rain" />
+          <Art
+            name="orders"
+            alt="A dispatch sealed with a compass star arrives as a red flare rises above the wall."
+          />
+          <div className="embers" aria-hidden="true" />
           <div className="title-block">
-            <span className="stamp">A fictional ride through my work</span>
+            <span className="stamp">A fictional mission</span>
             <h2>
-              Last ride
-              <br />
-              home
+              The last
+              <br /> signal
             </h2>
           </div>
           <div className="post">
-            <span className="mono">11:42 pm / Forwarded</span>
-            <h3>“The bridge is open. Take the shortcut.”</h3>
+            <span className="mono">Dusk · North watch</span>
+            <h3>“Open the north gate. The road is clear.”</h3>
             <p>
-              You promised your sister you’d be home for her birthday. Three friends send the same photo.
-              Would you trust it?
+              Your brother is leading the first convoy out. The seal is genuine, but a red flare just
+              went up. Do you trust the order?
             </p>
             <div className="actions">
               <a
@@ -230,7 +222,7 @@ function Story({
                   select([false, true, true])
                 }}
               >
-                Check it <ArrowRight size={17} />
+                Verify it <ArrowRight size={17} />
               </a>
               <a
                 href="#work"
@@ -240,7 +232,7 @@ function Story({
                   select([true, true, true])
                 }}
               >
-                Trust the photo
+                Trust the seal
               </a>
             </div>
           </div>
@@ -249,26 +241,22 @@ function Story({
       <section className="page" id="work" aria-label="Claim verification">
         <div className="spread evidence">
           <div className="flood">
-            <Art name="crossing" alt="Floodwater reaches the closed bridge." />
-            <strong>
-              Flash
-              <br />
-              flood.
-            </strong>
+            <Art
+              name="breach"
+              alt="A red flare rises over the scouts as the giant reaches the north wall."
+            />
           </div>
           <div className="file">
-            <span className="stamp">11:43 pm / Claim verification</span>
+            <span className="stamp">The wall · Claim verification</span>
             <h2>
-              {trust === true ? 'Look again.' : trust === false ? 'Good call.' : 'One photo.'}
+              {trust === true ? 'A real seal.' : trust === false ? 'Good instinct.' : 'A sealed order.'}
               <br />
-              Wrong year.
+              Old news.
             </h2>
             <p>
-              The photo is real. All three posts trace back to last summer. My verifier weighs sources
-              before a model writes the explanation.{' '}
-              {sources[0]
-                ? 'Exclude the old photo to check tonight’s reports.'
-                : 'Try including the old photo.'}
+              The order left at noon. Two scouts have seen the giant since then. My verifier compares the
+              evidence before a model explains the verdict.{' '}
+              {sources[0] ? 'Remove the old order.' : 'Try adding the old order.'}
             </p>
             <div className="sources">
               {claims[2].evidence.map(([name, text], i) => (
@@ -284,7 +272,7 @@ function Story({
                 </label>
               ))}
               <output aria-live="polite">
-                {decision} <b>{verified ? 'Bridge closed' : 'Hold the message'}</b>
+                {decision} <b>{verified ? 'Keep gate shut' : 'Need confirmation'}</b>
               </output>
             </div>
             <div className="actions">
@@ -300,12 +288,13 @@ function Story({
       </section>
       <section className="page" id="inference" aria-label="Distributed inference">
         <div className="spread outage">
+          <Art name="beacon" alt="Beacons glow across the walled city at night." />
           <div className="dispatch">
-            <span className="stamp">11:44 pm / Distributed inference</span>
-            <h2>Model offline.</h2>
+            <span className="stamp">Nightfall · Distributed inference</span>
+            <h2>A tower falls.</h2>
             <p>
-              Your friends need an update, but the text worker fails. My router retries on another model
-              that can handle text.
+              The warning needs another way to reach the convoy. My router handles failures the same way.
+              When the text worker drops out, it retries on a compatible model.
             </p>
             <div className="actions">
               <button className="go" aria-pressed={!backup} onClick={() => connect((v) => !v)}>
@@ -322,16 +311,16 @@ function Story({
                 d="M18 175H115L210 80H454M115 175L210 270H454"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="8"
+                strokeWidth="3"
               />
               <path
                 className="wire"
                 d="M18 175H115L210 270H454"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="8"
+                strokeWidth="3"
               />
-              <g stroke="currentColor" strokeWidth="6" fill="#181714">
+              <g stroke="currentColor" strokeWidth="3" fill="#181714">
                 <circle cx="115" cy="175" r="15" />
                 <circle cx="454" cy="270" r="15" />
                 <path stroke="#ff4727" d="M436 62l36 36m0-36-36 36" />
@@ -348,8 +337,8 @@ function Story({
               {!answered
                 ? 'Message unsent. No model available.'
                 : verified
-                  ? '“Bridge closed. Wait for the all-clear.”'
-                  : '“Can’t confirm the crossing. Wait.”'}
+                  ? '“Keep the north gate shut. Use the aqueduct.”'
+                  : '“North road unconfirmed. Hold position.”'}
             </output>
             <a href="#dawn" className="under">
               See what happens <ArrowDown size={18} />
@@ -357,19 +346,19 @@ function Story({
           </div>
         </div>
       </section>
-      <section className="page" id="dawn" aria-label="The ride home">
+      <section className="page" id="dawn" aria-label="Beyond the wall">
         <div className="spread sunrise">
-          <Art name="home" alt="The rider follows the hillside road above Pune at sunrise." />
+          <Art name="refuge" alt="The convoy emerges from the aqueduct into a sunlit valley." />
           <div className="ending">
-            <span className="stamp">6:10 am / Pune</span>
+            <span className="stamp">Dawn · The valley</span>
             <h2>{!answered ? 'No reply.' : verified ? 'Message received.' : 'Still unsure.'}</h2>
             <p>
               {!answered
-                ? 'With no reply, you wait at the tea stall for the roads to reopen.'
+                ? 'The towers go silent. You reach your brother at the gate and lead the convoy into the aqueduct.'
                 : verified
-                  ? 'You share the warning with your friends and wait out the storm together.'
-                  : 'The sources don’t settle it. You wait for the morning bulletin.'}{' '}
-              At dawn the hill road opens. Your sister saved you the first slice.
+                  ? 'Your brother hears the warning in time. He turns the convoy toward the old aqueduct.'
+                  : 'Your brother waits for a scout to confirm the danger, then takes the aqueduct.'}{' '}
+              On the far side of the wall, he reaches back for your hand.
             </p>
             <div className="actions">
               <a href="#experience" className="go">
@@ -386,18 +375,19 @@ function Story({
         <span id="about" />
         <div className="spread credits">
           <div className="headshot">
-            <Art name="rider" />
+            <Art name="rampart" />
+            <Art name="scout" />
           </div>
           <div className="credit-copy">
-            <span className="stamp">Behind the ride</span>
+            <span className="stamp">Behind the mission</span>
             <h2>I’m Om Apar.</h2>
             <p>
               I’m a computer science student in Pune, graduating in 2027. I’m interested in what happens
               after a model leaves the notebook.
             </p>
             <p>
-              The ride combines two separate projects in a browser simulation. Explore the code and try
-              each system on its own.
+              The mission combines two separate projects in a browser simulation. Explore the code and
+              try each system on its own.
             </p>
             <div className="index">
               {studies.map((s, i) => (
@@ -431,6 +421,7 @@ function Story({
       </section>
       <section className="page" id="contact" aria-label="Contact">
         <div className="spread final">
+          <Art name="beacon" />
           <p>{availability}</p>
           <h2>Let’s talk.</h2>
           <div className="email">
@@ -445,7 +436,7 @@ function Story({
             <Socials />
           </div>
           <a href="#main" className="under" onClick={reset}>
-            Back to the cover <ArrowUp size={17} />
+            Back to the wall <ArrowUp size={17} />
           </a>
         </div>
       </section>
@@ -520,7 +511,7 @@ export function Portfolio({ project }: { project?: Study }) {
       <header className={project ? 'reader-head' : current === 0 ? 'day' : 'rolling'}>
         <div className="wrap bar">
           <a className="brand" href={project ? '/' : '#main'} aria-label="Om Apar home">
-            <img src="/mark.svg" alt="" width="83" height="42" />
+            <img src="/mark.svg" alt="" width="44" height="50" /> <span>Om Apar</span>
           </a>
           <nav>
             {nav.map((n) => (

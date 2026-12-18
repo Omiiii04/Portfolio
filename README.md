@@ -15,6 +15,6 @@ Vercel can use the checked-in configuration. For other static hosts, set `SITE_U
 ## Content
 
 - `web/work.ts` defines the case studies and project links. The simplified browser examples in `web/scenarios.ts` operate on fictional inputs and never call remote models.
-- Last Ride Home is an original fictional comic. The evidence and retry choices in `web/Portfolio.tsx` use the same local logic as the project demos. `web/ride.ts` drives panel reveals from native scrolling. The optional audio in `web/Sound.tsx` is synthesized in the browser and starts muted. Reduced motion keeps the pages in normal document flow.
+- The Last Signal is an original interactive fantasy story. The evidence and retry choices in `web/Portfolio.tsx` use the same local logic as the project demos. `web/ride.ts` drives panel reveals from native scrolling. The optional audio in `web/Sound.tsx` is synthesized in the browser and starts muted. Reduced motion keeps the pages in normal document flow.
 - To refresh the link preview, run `node scripts/social.mjs` after building, then rebuild to include the new `public/social.png`.
 - `public/Om-Apar-Resume.pdf` is the phone-free public copy. Check future replacements for private details. The Word source stays outside the website.

@@ -7,39 +7,39 @@ function soundtrack() {
   const volume = ctx.createGain()
   volume.gain.value = 0
   volume.connect(ctx.destination)
-  const rain = ctx.createBufferSource()
+  const wind = ctx.createBufferSource()
   const noise = ctx.createBuffer(1, ctx.sampleRate * 5, ctx.sampleRate)
   const samples = noise.getChannelData(0)
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-  rain.buffer = noise
-  rain.loop = true
+  wind.buffer = noise
+  wind.loop = true
   const filter = ctx.createBiquadFilter()
   filter.type = 'lowpass'
-  filter.frequency.value = 1900
+  filter.frequency.value = 960
   const wet = ctx.createGain()
   wet.gain.value = 0
-  rain.connect(filter).connect(wet).connect(volume)
-  rain.start()
-  const engine = ctx.createGain()
-  engine.gain.value = 0
-  engine.connect(volume)
-  const voices = [1, 1.018, 2.01, 3.02].map((ratio) => {
+  wind.connect(filter).connect(wet).connect(volume)
+  wind.start()
+  const drones = ctx.createGain()
+  drones.gain.value = 0
+  drones.connect(volume)
+  const voices = [1, 1.005, 1.5, 2.01].map((ratio) => {
     const wave = ctx.createOscillator()
     wave.type = 'triangle'
     wave.frequency.value = ratio * 43
-    wave.connect(engine)
+    wave.connect(drones)
     wave.start()
     return { wave, ratio }
   })
   function scene(index: number) {
     const now = ctx.currentTime
     wet.gain.setTargetAtTime([0.05, 0.26, 0.21, 0.08, 0.035, 0, 0][index], now, 0.3)
-    engine.gain.setTargetAtTime([0.032, 0.018, 0.01, 0, 0.028, 0, 0][index], now, 0.35)
+    drones.gain.setTargetAtTime([0.032, 0.018, 0.01, 0, 0.028, 0, 0][index], now, 0.35)
     voices.forEach(({ wave, ratio }) =>
-      wave.frequency.setTargetAtTime((index === 4 ? 66 : 43) * ratio, now, 0.48),
+      wave.frequency.setTargetAtTime((index === 4 ? 73.42 : 48.99) * ratio, now, 0.48),
     )
     if (index === 4) {
-      for (const [i, freq] of [392, 494, 587, 784].entries()) {
+      for (const [i, freq] of [293.66, 440, 554.37, 659.25].entries()) {
         const note = ctx.createOscillator(),
           amp = ctx.createGain(),
           start = now + i * 0.38
