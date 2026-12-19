@@ -10,7 +10,7 @@ Use Node 24, pnpm 12 and Chrome. Install dependencies with `pnpm install --froze
 
 Run `pnpm typecheck`, `pnpm build:web`, `pnpm test` and `pnpm test:web` in that order. Browser checks use installed Chrome through Playwright and save screenshots to `.cache`. Use `pnpm preview` to serve the result locally.
 
-Vercel can use the checked-in configuration. For other static hosts, set `SITE_URL` to the production origin before building to generate absolute sharing URLs, then serve `dist` with directory index support. Each case study has its own HTML file.
+Vercel uses the checked-in configuration. The build uses `https://www.omiiii.me` for canonical links, social previews, structured data and the sitemap, including on Vercel preview builds. Set `SITE_URL` only to override the public origin. Serve `dist` with directory index support. Each case study has its own HTML file.
 
 ## Content
 

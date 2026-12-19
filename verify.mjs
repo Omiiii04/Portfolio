@@ -27,8 +27,32 @@ for (const item of [
 ])
   assert.ok(tokens.includes(item))
 if (existsSync('dist/index.html')) {
-  for (const file of ['', 'work/claim-verification/', 'work/distributed-inference/']) {
+  const origin = new URL(process.env.SITE_URL || 'https://www.omiiii.me').origin
+  const files = ['', 'work/claim-verification/', 'work/distributed-inference/']
+  const sitemap = readFileSync('dist/sitemap.xml', 'utf8')
+  assert.deepEqual(
+    [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]),
+    files.map((file) => origin + '/' + file),
+  )
+  const robots = readFileSync('dist/robots.txt', 'utf8')
+  assert.ok(robots.includes('Sitemap: ' + origin + '/sitemap.xml'))
+  assert.match(robots, /^Allow: \/$/m)
+  for (const file of files) {
     const html = readFileSync('dist/' + file + 'index.html', 'utf8')
+    const url = origin + '/' + file
+    assert.ok(html.includes('<link rel="canonical" href="' + url + '">'))
+    assert.ok(html.includes('<meta property="og:url" content="' + url + '">'))
+    const { '@graph': graph } = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
+    const page = graph.find((entry) => entry['@type'] === (file ? 'WebPage' : 'ProfilePage'))
+    assert.equal(page.url, url)
+    const person = file ? page.author : page.mainEntity
+    assert.equal(person['@id'], origin + '/#person')
+    assert.equal(person.name, 'Om Apar')
+    assert.equal(person.alternateName, 'Om Ravindra Apar')
+    if (!file) {
+      assert.equal(graph.find((entry) => entry['@type'] === 'WebSite').url, url)
+      assert.match(html, /<p class="intro">[^<]*Om Ravindra Apar/)
+    }
     assert.match(html, /<h1[ >]/)
     assert.match(html, /og:description/)
     assert.match(html, /Om-Apar-Resume.pdf/)

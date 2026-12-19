@@ -300,7 +300,7 @@ function Story({
             </h1>
             <p className="role">AI/ML Engineer</p>
             <p className="intro">
-              I build AI systems that verify claims, route requests and recover from failures.
+              {`I’m ${PROFILE.name}. I build AI systems that verify claims and route requests across models.`}
             </p>
           </div>
           <a href="#work" className="down">
