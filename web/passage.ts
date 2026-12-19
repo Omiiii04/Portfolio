@@ -44,6 +44,7 @@ export function passage(root: HTMLElement) {
     image.onload = () => {
       if (!disposed) draw(position, still)
     }
+    image.fetchPriority = name === 'turn' ? 'high' : 'low'
     image.src = '/' + name + '.webp'
     return image
   })
@@ -199,7 +200,7 @@ export function passage(root: HTMLElement) {
       size = mix(size, homeSize * (portrait ? (h < 680 ? 0.61 : 0.81) : 1), span(p, 3.7, 3.97))
     // Let the narrow-screen reading panel cover the whole character as it arrives.
     actor.style.opacity = String(
-      portrait && p > 0.5 && p < 3.5 ? span(Math.abs(p - Math.round(p)), 0.035, 0.22) : 1,
+      (portrait || w <= 960) && p > 0.5 && p < 3.5 ? span(Math.abs(p - Math.round(p)), 0.035, 0.22) : 1,
     )
     const platformY = floor - h * 0.085 * (shot === 0 ? travel : 0) + h * 0.45 * (1 - ground)
     // Travel across the masonry underfoot while the camera follows the runner.
@@ -298,6 +299,7 @@ export function passage(root: HTMLElement) {
   }
   document.addEventListener('visibilitychange', wake)
   return {
+    scout: sheets[matchMedia('(prefers-reduced-motion: reduce)').matches ? 3 : 0],
     resize,
     draw,
     destroy() {

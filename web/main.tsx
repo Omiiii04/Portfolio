@@ -3,6 +3,7 @@ import '@fontsource-variable/archivo'
 import '@fontsource-variable/figtree'
 import '@fontsource-variable/cinzel'
 import './style.css'
+import './deck.css'
 import { Portfolio } from './Portfolio'
 import { findProject } from './work'
 

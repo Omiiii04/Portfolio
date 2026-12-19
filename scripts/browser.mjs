@@ -183,78 +183,75 @@ try {
     Math.abs(platform.y + platform.height * 0.43 - 720 * 0.865) < 2,
     'Boots must meet the rampart',
   )
-  await mouse.evaluate(() => {
-    const cover = document.querySelector('.cover')
-    window.fades = []
-    function sample() {
-      window.fades.push(Number(cover.style.opacity))
-      if (window.fades.length < 180 && Number(cover.style.opacity) > 0) requestAnimationFrame(sample)
-    }
-    requestAnimationFrame(sample)
-  })
+  const stopped = (page, id) => page.locator('.deck[data-stop="' + id + '"]').waitFor({ timeout: 3000 })
+  await stopped(mouse, 'main')
+  await mouse.waitForSelector('#opening', { state: 'detached' })
   await mouse.mouse.wheel(0, 300)
-  await mouse.waitForFunction(
-    () =>
-      document.querySelector('.actor.ready') &&
-      Number(document.querySelector('.cover').style.opacity) < 0.5,
-    null,
-    { timeout: 4000 },
-  )
-  await mouse.waitForFunction(() => window.fades.some((n) => n > 0 && n < 1), null, { timeout: 1500 })
-  await mouse.mouse.click(300, 181)
-  await mouse.waitForTimeout(80)
+  await mouse.waitForFunction(() => {
+    const opacity = Number(document.querySelector('.cover').style.opacity)
+    return opacity > 0 && opacity < 1
+  }, null, { timeout: 1500 })
   await mouse.screenshot({ path: '.cache/page-turn.png' })
-  await mouse.waitForFunction(() => Math.abs(scrollY - 720) <= 1, null, { timeout: 3500 })
+  await stopped(mouse, 'work')
   await mouse.mouse.wheel(0, -110)
-  await mouse.waitForFunction(() => scrollY <= 1, null, { timeout: 3500 })
-  const homeReady = () =>
-    mouse.waitForFunction(
-      () => scrollY === 0 && Number(document.querySelector('.cover').style.opacity) === 1,
-      null,
-      { timeout: 3000 },
-    )
-  await homeReady()
-  // Reverse in the middle of the automatic completion, then try a burst.
+  await stopped(mouse, 'main')
   await mouse.mouse.wheel(0, 120)
-  await mouse.waitForFunction(() => scrollY > 145, null, { timeout: 2500 })
+  await mouse.locator('[data-moving]').waitFor()
+  await mouse.waitForTimeout(210)
   await mouse.mouse.wheel(0, -165)
-  await homeReady()
+  await stopped(mouse, 'main')
   for (let i = 0; i < 4; i++) await mouse.mouse.wheel(0, 45)
-  await mouse.waitForFunction(
-    () => scrollY === 720 && Number(document.querySelector('.projects').style.opacity) === 1,
-    null,
-    { timeout: 3000 },
-  )
+  await stopped(mouse, 'work')
   await mouse.emulateMedia({ reducedMotion: 'reduce' })
   await mouse.locator('nav a[href="/#main"]').click()
-  await mouse.waitForFunction(() => !scrollY && document.querySelector('.cover').style.transform === '')
+  await mouse.waitForFunction(() => !scrollY && !document.querySelector('.deck'))
+  assert.equal(await mouse.locator('[data-entry][hidden]').count(), 0)
   await mouse.emulateMedia({ reducedMotion: 'no-preference' })
   await mouse.locator('nav a[href="/#work"]').click()
-  await mouse.locator('.ride[data-chapter="1"]').waitFor({ timeout: 3000 })
+  await stopped(mouse, 'work')
   await mouse.locator('.command a[href="#achievements"]').click()
-  await mouse.waitForFunction(
-    () => {
-      const el = document.getElementById('achievements')
-      return (
-        el.getBoundingClientRect().top > 80 &&
-        el.getBoundingClientRect().bottom < innerHeight &&
-        Number(el.closest('.spread').style.opacity) > 0.98
-      )
-    },
-    null,
-    { timeout: 3000 },
-  )
+  await stopped(mouse, 'experience')
+  assert.ok(await mouse.locator('#achievements').isVisible())
+  await mouse.keyboard.press('End')
+  await stopped(mouse, 'contact')
+  await mouse.waitForTimeout(925)
+  await mouse.screenshot({ path: '.cache/harbor.png' })
+  await mouse.context().grantPermissions(['clipboard-write', 'clipboard-read'])
+  await mouse.locator('.outro .copy').click()
+  await mouse.getByRole('button', { name: 'Copied' }).waitFor()
+  assert.equal(await mouse.evaluate(() => navigator.clipboard.readText()),
+    await mouse.locator('.outro .email a').textContent())
+  await mouse.keyboard.press('Home')
+  await stopped(mouse, 'main')
   await mouse.close()
+
   const phone = await browser.newPage({
     viewport: { width: 393, height: 852 },
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
-    reducedMotion: 'no-preference',
   })
+  phone.setDefaultTimeout(4000)
   phone.on('pageerror', (e) => errors.push(e.message))
-  await phone.goto(url)
-  await phone.locator('.ride').waitFor({ timeout: 6000 })
+  // Hold one real image, then fail it. A missing asset must release the loader.
+  let release
+  const blocked = new Promise((resolve) => { release = resolve })
+  await phone.route('**/heading.webp', async (route) => {
+    await blocked
+    await route.abort()
+  }, { times: 1 })
+  await phone.goto(url, { waitUntil: 'domcontentloaded' })
+  await phone.waitForFunction(() => {
+    const el = document.querySelector('#opening')
+    const fraction = Number(el?.style.getPropertyValue('--loaded'))
+    return el && !el.hidden && fraction > 0 && fraction < 1
+  })
+  await phone.screenshot({ path: '.cache/runner.png', scale: 'css' })
+  release()
+  await phone.waitForSelector('#opening', { state: 'detached' })
+  await phone.reload()
+  await phone.waitForSelector('#opening', { state: 'detached' })
+  await stopped(phone, 'main')
   const session = await phone.context().newCDPSession(phone)
   const touch = (type, y) =>
     session.send('Input.dispatchTouchEvent', {
@@ -264,74 +261,92 @@ try {
   await touch('touchStart', 710)
   for (let step = 1; step <= 10; step++) {
     await touch('touchMove', 710 - 55 * step)
-    await phone.waitForTimeout(34)
+    await phone.waitForTimeout(28)
   }
-  await phone.waitForTimeout(120)
-  await phone.screenshot({ path: '.cache/motion.png' })
-  assert.ok((await phone.evaluate(() => scrollY)) > 100)
-  assert.ok(
-    await phone
-      .locator('.vista')
-      .first()
-      .evaluate((el) => el.style.transform.includes('rotate(')),
-  )
   await touch('touchEnd')
-  await phone.waitForTimeout(1750)
-  assert.equal(await phone.locator('.ride').getAttribute('data-chapter'), '1')
+  await phone.screenshot({ path: '.cache/motion.png' })
+  await stopped(phone, 'work')
+  await phone.keyboard.press('PageDown')
+  await stopped(phone, 'skills')
+  await phone.keyboard.press('PageDown')
+  await phone.locator('#skills .turns span').getByText(/^2 /).waitFor()
+  await stopped(phone, 'skills')
+  await phone.keyboard.press('PageUp')
+  await phone.locator('#skills .turns span').getByText(/^1 /).waitFor()
+  await stopped(phone, 'skills')
+
+  const ids = ['main', 'work', 'skills', 'experience', 'contact']
   for (const [width, height] of [
-    [393, 852],
-    [320, 568],
-    [844, 390],
-    [768, 1024],
-    [1280, 720],
+    [393, 852], [320, 568], [844, 390], [568, 320], [768, 1024],
+    [1280, 720], [1440, 900], [1920, 1080],
   ]) {
     await phone.setViewportSize({ width, height })
-    for (const i of [0, 1, 2, 3, 4, 3, 2, 1, 0]) {
-      const section = phone.locator('.page').nth(i)
-      await section.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
-      await phone.locator('.ride[data-chapter="' + i + '"]').waitFor({ timeout: 2500 })
-      await section.locator('img').evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())))
-      const visible = await section.locator('.spread').evaluate((el) => {
-        const rect = el.getBoundingClientRect()
-        return (
-          Math.abs(rect.top) < 2 &&
-          !el.inert &&
-          document.documentElement.scrollWidth === innerWidth &&
-          Array.from(el.querySelectorAll('a,button,h2')).every((c) => {
-            if (c.offsetWidth === 0) return true
-            const bounds = c.getBoundingClientRect()
-            return bounds.left >= 0 && bounds.right <= innerWidth + 2 && bounds.bottom <= rect.bottom + 2
-          })
-        )
-      })
-      assert.ok(visible, 'Overlapping chapter ' + i + ' at ' + width + 'x' + height)
+    await phone.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height])
+    for (const id of ids) {
+      await phone.locator('nav a[href="/#' + id + '"]').click()
+      await stopped(phone, id)
+      const page = phone.locator('#' + id)
+      const seen = new Set()
+      const count = await page.locator('[data-entry]').count()
+      const total = await page.evaluate((el) => Number(el.querySelector('.turns span')?.textContent.split('/')[1] || 1))
+      for (let n = 1; n <= total; n++) {
+        if (n > 1) {
+          await page.getByRole('button', { name: 'Next page' }).click()
+          await stopped(phone, id)
+        }
+        const info = await page.evaluate((el) => {
+          const bounds = (node) => node.getBoundingClientRect()
+          const spread = el.querySelector('.spread')
+          const top = bounds(document.querySelector('header')).bottom
+          const dock = bounds(document.querySelector('nav'))
+          const bottom = dock.width > innerWidth / 2 ? dock.top : innerHeight
+          const body = spread.firstElementChild
+          const entries = [...el.querySelectorAll('[data-entry]')]
+          const visible = entries.flatMap((entry, i) => entry.offsetHeight ? [i] : [])
+          const controls = [...el.querySelectorAll('a,button,h2,h3,article,section,li,p,.turns,.fieldbook')]
+          const clipped = controls.filter((node) => {
+            if (!node.offsetHeight) return false
+            const r = bounds(node)
+            return r.left < -1 || r.right > innerWidth + 1 || r.top < top - 2 || r.bottom > bottom + 2
+          }).map((node) => node.className || node.tagName)
+          return {
+            visible, clipped,
+            fits: !el.inert && spread.style.opacity === '1' &&
+              document.documentElement.scrollWidth === innerWidth &&
+              body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1,
+          }
+        })
+        const label = width + 'x' + height + ' ' + id + ' page ' + n
+        assert.deepEqual(info.clipped, [], label)
+        assert.ok(info.fits, label)
+        for (const index of info.visible) {
+          assert.ok(!seen.has(index), 'Repeated entry on ' + label)
+          seen.add(index)
+        }
+        if (width === 393 && id === 'experience')
+          await phone.screenshot({ path: '.cache/experience-' + n + '.png', scale: 'css' })
+      }
+      assert.equal(seen.size, count, 'Missing entry in ' + id)
     }
   }
-  await phone.screenshot({ path: '.cache/mobile-return.png' })
   await phone.setViewportSize({ width: 320, height: 568 })
+  await phone.waitForFunction(() => innerWidth === 320 && innerHeight === 568)
   for (const id of ['education', 'main', 'certifications', 'coursework', 'achievements']) {
+    console.log('Checking #' + id)
     await phone.goto(url + '#' + id)
-    await phone.waitForFunction(
-      (id) => {
-        const el = document.getElementById(id)
-        const y = el.getBoundingClientRect().top
-        return (
-          y >= (id === 'main' ? -1 : 69) &&
-          y < innerHeight - 90 &&
-          Number(el.closest('.page').querySelector('.spread').style.opacity) > 0.98
-        )
-      },
-      id,
-      { timeout: 3000 },
-    )
+    await phone.waitForFunction((id) => {
+      const el = document.getElementById(id)
+      const r = el.getBoundingClientRect()
+      return !el.closest('.page').inert && el.offsetHeight &&
+        r.top >= (id === 'main' ? -1 : 69) && r.bottom <= (id === 'main' ? innerHeight : innerHeight - 65) &&
+        !document.querySelector('[data-moving]')
+    }, id)
   }
-  await phone.evaluate(() => scrollTo(0, document.querySelector('#experience').offsetTop + 125))
-  await phone.waitForTimeout(850)
-  assert.equal(
-    await phone.evaluate(() => scrollY - document.querySelector('#experience').offsetTop),
-    125,
-    'Reading a long chapter should not trigger a snap',
-  )
+  await phone.setViewportSize({ width: 844, height: 390 })
+  await phone.waitForTimeout(150)
+  assert.ok(await phone.locator('#achievements').isVisible())
+  await phone.close()
+
   assert.deepEqual(errors, [])
   console.log('Portfolio browser checks passed')
 } finally {

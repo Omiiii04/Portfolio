@@ -1,0 +1,481 @@
+/* Preserve normal document flow until the controller can size each chapter. */
+.turns, .signal {
+  display: none;
+}
+.ride [data-entry][hidden] {
+  display: none !important;
+}
+.ride .page {
+  outline: none;
+}
+:root:has(.deck) {
+  overflow: hidden;
+  overscroll-behavior-y: none;
+}
+.deck {
+  height: 100vh;
+  height: 100dvh;
+  --top: calc(clamp(80px, 11vh, 122px) + 10px + env(safe-area-inset-top));
+  --bottom: calc(var(--dock, 0px) + clamp(56px, 9vh, 90px));
+}
+.sky-head {
+  padding-top: env(safe-area-inset-top);
+}
+.deck .page {
+  position: absolute;
+  inset: 0;
+}
+.deck .page[inert] {
+  pointer-events: none;
+}
+.deck .spread {
+  min-height: 0;
+  height: 100%;
+}
+.deck .spread:not(.cover, .harbor-page) {
+  padding-block: var(--top) var(--bottom);
+}
+.deck .spread:not(.measuring) > :first-child {
+  max-height: 100%;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ebcf8f88 transparent;
+}
+.deck .spread:not(.measuring) > .reading {
+  overflow: auto;
+}
+.deck .spread:not(.cover) .down {
+  bottom: calc(var(--dock, 0px) + 5px);
+  padding: 4px 14px;
+  gap: 2px;
+}
+.deck .spread:not(.cover) .down::after, .deck .paginated .down,
+.deck dl:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.deck .single-project .index {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 520px;
+  margin-inline: auto;
+}
+.deck .fieldbook dl {
+  margin: 0;
+}
+.deck .fieldbook h2 {
+  margin-bottom: 12px;
+}
+.deck .fieldbook p {
+  font-size: max(1rem, 1em);
+  line-height: 1.42;
+}
+.deck .fieldbook article, .deck .fieldbook section {
+  margin-top: 14px;
+}
+.deck .fieldbook small {
+  display: block;
+  margin-block: 3px;
+}
+.deck .fieldbook ul {
+  margin-top: 5px;
+}
+.deck .fieldbook li + li {
+  margin-top: 4px;
+}
+.deck .paginated .turns {
+  display: flex;
+  position: absolute;
+  align-items: center;
+  bottom: calc((var(--bottom) + var(--dock, 0px) - 46px) / 2);
+  left: 50%;
+  translate: -50% 0;
+  border-radius: 6px;
+  background: #0e1823ee;
+  border: 1px solid #d3be968a;
+  color: #ffe2ac;
+  box-shadow: 0 5px 15px #0004;
+}
+.turns button {
+  width: 48px;
+  height: 44px;
+}
+.turns button:hover {
+  background: #ffda9933;
+}
+.turns span {
+  padding: 0 13px;
+  border-inline: 1px solid #ffffff33;
+  font: 600 14px var(--display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.deck[data-moving] .spread {
+  pointer-events: none;
+}
+
+@media (max-width: 960px), (max-aspect-ratio: 1/1) {
+  .deck {
+    --top: calc(var(--bar) + 10px + env(safe-area-inset-top));
+  }
+  .deck .spread {
+    padding-inline: max(5vw, env(safe-area-inset-left)) max(5vw, env(safe-area-inset-right));
+  }
+}
+@media (max-width: 700px), (max-height: 720px) {
+  .deck .fieldbook {
+    padding: 20px;
+  }
+  .deck .fieldbook h2 {
+    margin-bottom: 8px;
+  }
+  .deck .fieldbook h3 {
+    font-size: 20px;
+  }
+  .deck .fieldbook article, .deck .fieldbook section {
+    margin-top: 10px;
+  }
+  .deck .fieldbook .under {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 700px) and (max-height: 680px) {
+  .deck .index {
+    margin-top: 12px;
+  }
+  .deck .more {
+    margin-top: 8px;
+  }
+  .deck .plaque {
+    padding-block: 16px;
+  }
+  .deck .fieldbook p {
+    font-size: 15px;
+  }
+}
+@media (max-height: 630px) and (orientation: landscape) {
+  .deck {
+    --top: calc(58px + env(safe-area-inset-top));
+    --bottom: calc(var(--dock, 0px) + 52px);
+  }
+  .deck .cover {
+    padding-bottom: calc(var(--dock, 0px) + 44px);
+  }
+  .deck .cover .down {
+    padding: 3px;
+    bottom: calc(var(--dock, 0px) + 2px);
+  }
+  .deck .fieldbook {
+    padding: 10px 18px;
+    width: min(100%, 800px);
+  }
+  .deck .fieldbook h2, .deck .gallery-body h2 {
+    font-size: 24px;
+    margin: 0;
+  }
+  .deck .fieldbook article, .deck .fieldbook section {
+    margin-top: 6px;
+  }
+  .deck .fieldbook dl > div {
+    display: grid;
+    padding-block: 4px;
+  }
+  .deck .fieldbook .under {
+    min-height: 28px;
+    font-size: 14px;
+  }
+  .deck .fieldbook p, .deck .fieldbook {
+    font-size: 14px;
+    line-height: 1.28;
+  }
+  .deck .fieldbook h3 {
+    font-size: 16px;
+  }
+  .deck .journal .fieldbook {
+    position: relative;
+  }
+  .deck .journal .fieldbook .under {
+    position: absolute;
+    right: 17px;
+    top: 9px;
+    margin: 0;
+  }
+  .deck .fieldbook li + li, .deck .fieldbook ul {
+    margin-top: 1px;
+  }
+  .deck .gallery-body {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px;
+    width: min(100%, 860px);
+  }
+  .deck .gallery-body h2 {
+    font-size: clamp(18px, 3.85vw, 24px);
+    text-align: left;
+  }
+  .deck .gallery-body .more {
+    grid-area: 1 / 2;
+    margin: 0;
+    gap: 12px;
+    padding: 0 7px;
+  }
+  .deck .gallery-body .index {
+    grid-area: 2 / 1 / auto / -1;
+    margin: 0;
+    max-width: none;
+    gap: 10px;
+  }
+  .deck .plaque {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    text-align: center;
+  }
+  .deck .plaque h3 {
+    font-size: 18px;
+  }
+  .deck .plaque p {
+    font-size: 14px;
+    line-height: 1.25;
+    margin: 5px auto;
+    max-width: 56ch;
+  }
+  .deck .plaque .choices {
+    margin-top: auto;
+  }
+  .deck .gallery-body :is(.action, .under) {
+    font-size: 13px;
+    min-height: 32px;
+  }
+  .deck .insignia {
+    display: none;
+  }
+}
+
+@media (min-width: 961px) and (max-height: 630px) {
+  .deck {
+    --top: calc(86px + env(safe-area-inset-top));
+    --bottom: 56px;
+    --dock: 0px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ride [data-entry] {
+    scroll-margin-top: calc(var(--bar) + 15px);
+  }
+}
+
+/* Harbor light sits between the skyline and the scout. */
+.deck[data-stop="contact"] .signal {
+  display: block;
+  position: absolute;
+  inset: 0;
+  --x: 69%;
+  --y: 26%;
+  --radius: clamp(68px, 11vmin, 155px);
+  mix-blend-mode: screen;
+}
+.signal .light {
+  position: absolute;
+  inset: 0;
+  animation: afterglow 1.8s both;
+  background: radial-gradient(ellipse at var(--x) 73%, #ffb44666, transparent 38%);
+}
+.signal .trail {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 2px;
+  height: 18dvh;
+  background: linear-gradient(#fffacd, #ffaf42aa 18%, transparent);
+  rotate: 9deg;
+  transform-origin: top;
+  animation: launch .78s cubic-bezier(.2,.55,.4,1) both;
+}
+.signal::before, .signal::after, .beacon {
+  content: '';
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  translate: -50% -50%;
+}
+.signal::before {
+  width: 4px;
+  height: 4px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 0 5px 3px #fff7b8, 0 0 19px 10px #ff9a23;
+  animation: launch .78s cubic-bezier(.2,.55,.4,1) both;
+}
+.signal::after {
+  width: calc(var(--radius) * 5);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #fff 0%, #fff6c9 1%, #ffd67c99 5%, #ff771a35 22%, transparent 65%);
+  animation: bloom 1.05s .75s both;
+}
+.beacon {
+  width: 1px;
+  height: var(--radius);
+  translate: -50% -100%;
+}
+.beacon i {
+  position: absolute;
+  bottom: 0;
+  width: 2px;
+  transform-origin: 50% 100%;
+  background: linear-gradient(#fff, #ffdb89 4%, #ff944511 37%, transparent 80%);
+  animation: scatter .94s ease-out both;
+}
+@keyframes launch {
+  from { transform: translate(-7vw, 44dvh); opacity: 0 }
+  18% { opacity: 1 }
+  85% { opacity: 1 }
+  to { transform: translate(0, 0); opacity: 0 }
+}
+@keyframes bloom {
+  from { scale: .05; opacity: 0 }
+  14% { scale: .8; opacity: 1 }
+  to { scale: 1.4; opacity: 0 }
+}
+@keyframes scatter {
+  from { transform: scaleY(0); opacity: 0 }
+  18% { opacity: 1 }
+  to { transform: scaleY(1); opacity: 0 }
+}
+@keyframes afterglow {
+  0%,35% { opacity: 0 }
+  50% { opacity: 1 }
+  100% { opacity: 0 }
+}
+
+.harbor-page .outro {
+  width: min(100%, 700px);
+  margin-right: 18vw;
+  background: radial-gradient(ellipse, #061323bd, transparent 73%);
+}
+.harbor-page .outro h2 {
+  margin: 0 0 10px;
+  font-size: clamp(54px, 8vw, 138px);
+}
+.outro .location {
+  color: #f7d9a4;
+  text-wrap: balance;
+  letter-spacing: .09em;
+}
+.outro .email {
+  background: linear-gradient(115deg, #ffe3ae, #e2b878);
+  color: #171d26;
+  text-shadow: none;
+  border: 1px solid #ffeac1;
+  border-radius: 5px;
+  width: fit-content;
+  margin: 28px auto 0;
+  box-shadow: 0 6px 23px #03091c70;
+  gap: 0;
+}
+.outro .email a {
+  padding: 0 clamp(12px, 1.6vw, 24px);
+  height: 56px;
+  font-size: clamp(16px, 1.52vw, 23px);
+  user-select: text;
+}
+.outro .copy {
+  width: 49px;
+  border-left: 1px solid #67563670;
+}
+.outro .copy span:not(:empty) {
+  top: auto;
+  bottom: 110%;
+  right: 0;
+  width: max-content;
+  padding: 5px 10px;
+  background: #101926;
+  color: #fff8ee;
+  border-radius: 4px;
+  animation: confirm .23s ease-out;
+}
+@keyframes confirm {
+  from { opacity: 0; transform: translateY(5px) }
+}
+.outro .choices {
+  gap: 12px;
+  margin-top: 20px;
+}
+.outro .socials {
+  display: flex;
+  margin: 0;
+  gap: 12px;
+}
+.outro .socials a, .outro .btn.resume {
+  min-width: 44px;
+  height: 44px;
+  background: #0d1726c9;
+  border: 1px solid #f2ddac77;
+  color: #fff9ee;
+  border-radius: 4px;
+}
+.outro .socials a:hover, .outro .btn.resume:hover {
+  background: #ffdf9e;
+  color: #101621;
+}
+.outro > .under {
+  margin-top: 18px;
+  font-size: 14px;
+}
+@media (max-width: 960px), (max-aspect-ratio: 1/1) {
+  .harbor-page .outro {
+    margin: 0;
+  }
+}
+@media (orientation: portrait) {
+  .deck[data-stop="contact"] .signal {
+    --x: 23%;
+    --y: 58%;
+  }
+  .harbor-page .outro h2 {
+    font-size: min(14vw, 8dvh);
+  }
+  .outro .email, .outro .choices, .outro > .under {
+    margin-top: clamp(6px, 1.7dvh, 18px);
+  }
+  .outro .email a {
+    height: 46px;
+    padding-inline: 10px;
+    font-size: clamp(15px, 4.4vw, 21px);
+  }
+  .outro .copy {
+    width: 40px;
+  }
+  .outro > .under {
+    min-height: 33px;
+  }
+}
+@media (max-height: 630px) and (orientation: landscape) {
+  .harbor-page {
+    padding-block: var(--bar) calc(var(--dock, 0px) + 4px);
+  }
+  .harbor-page .outro {
+    margin-right: 20vw;
+  }
+  .harbor-page .outro h2 {
+    font-size: 36px;
+    margin: 0;
+  }
+  .outro .location {
+    font-size: 12px;
+    letter-spacing: .04em;
+  }
+  .outro .email, .outro .choices, .outro > .under {
+    margin-top: 6px;
+  }
+  .outro .email a {
+    height: 40px;
+    font-size: 16px;
+  }
+  .outro .socials a, .outro .btn.resume {
+    height: 36px;
+    min-height: 36px;
+  }
+  .outro > .under {
+    min-height: 26px;
+  }
+}

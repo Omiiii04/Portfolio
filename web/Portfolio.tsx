@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Wrench,
   ArrowUp,
@@ -16,6 +16,7 @@ import {
   Telescope,
   Network,
   ChevronDown,
+  ChevronUp,
   Mail,
 } from 'lucide-react'
 import { PROFILE, SKILL_GROUPS, ACHIEVEMENTS, EXPERIENCE, CERTIFICATIONS } from '../src/data/portfolio'
@@ -226,6 +227,16 @@ const kit = SKILL_GROUPS.map((group) => ({
   ],
 }))
 
+function PageTurns() {
+  return (
+    <div className="turns" role="group" aria-label="Page controls">
+      <button data-step="-1" aria-label="Previous page"><ChevronUp /></button>
+      <span />
+      <button data-step="1" aria-label="Next page"><ChevronDown /></button>
+    </div>
+  )
+}
+
 function Story({
   show,
   current,
@@ -236,7 +247,7 @@ function Story({
   change: (i: number) => void
 }) {
   const root = useRef<HTMLDivElement>(null)
-  useEffect(() => directRide(root.current!, change), [change])
+  useLayoutEffect(() => directRide(root.current!, change), [change])
   return (
     <div className="ride" data-chapter={current} ref={root}>
       <div className="world" aria-hidden="true">
@@ -252,6 +263,19 @@ function Story({
           />
         ))}
         <div className="distance" />
+        <div className="signal">
+          <div className="light" />
+          <div className="trail" />
+          <div className="beacon">
+            {Array.from({ length: 26 }, (_, i) => (
+              <i key={i} style={{
+                rotate: i * 137.5 + 'deg',
+                height: 32 + (i * 23) % 68 + '%',
+                animationDelay: 0.71 + (i % 5) * 0.023 + 's',
+              }} />
+            ))}
+          </div>
+        </div>
         <div className="rampart" />
         <canvas className="actor" />
         <div className="cinders">
@@ -290,7 +314,7 @@ function Story({
             <h2>Selected projects</h2>
             <div className="index">
               {studies.map((study, i) => (
-                <article key={study.id} className="plaque">
+                <article key={study.id} className="plaque" data-entry>
                   <div className="insignia">{i === 0 ? <Telescope /> : <Network />}</div>
                   <h3>{i === 0 ? 'Claim verification' : 'Distributed inference'}</h3>
                   <p>
@@ -319,6 +343,7 @@ function Story({
               </button>
             </div>
           </div>
+          <PageTurns />
           <a className="down" href="#skills">
             Skills
             <ChevronDown />
@@ -331,13 +356,13 @@ function Story({
             <h2>Technical skills</h2>
             <dl>
               {kit.map((g) => (
-                <div key={g.title}>
+                <div key={g.title} data-entry>
                   <dt>{g.title}</dt>
                   <dd>{g.items.join(' · ')}</dd>
                 </div>
               ))}
             </dl>
-            <section id="certifications">
+            <section id="certifications" data-entry>
               <h3>
                 <a href="#certifications">Certifications</a>
               </h3>
@@ -353,6 +378,7 @@ function Story({
               ))}
             </section>
           </div>
+          <PageTurns />
           <a className="down" href="#experience">
             Experience
             <ChevronDown />
@@ -364,13 +390,13 @@ function Story({
           <div className="fieldbook">
             <h2>Experience</h2>
             {EXPERIENCE.slice(0, 2).map((x) => (
-              <article key={x.role}>
+              <article key={x.role} data-entry>
                 <h4>{x.role}</h4>
                 <small>{x.period}</small>
                 <p>{x.detail}</p>
               </article>
             ))}
-            <section id="education">
+            <section id="education" data-entry>
               <h3>
                 <a href="#education">Education</a>
               </h3>
@@ -378,13 +404,13 @@ function Story({
                 {EXPERIENCE[2].role} · 2023–2027 · <strong>9.71/10 SGPA</strong>
               </p>
             </section>
-            <section id="coursework">
+            <section id="coursework" data-entry>
               <h3>
                 <a href="#coursework">Coursework</a>
               </h3>
               <p>{courses.join(' · ')}</p>
             </section>
-            <section id="achievements">
+            <section id="achievements" data-entry>
               <h3>
                 <a href="#achievements">Achievements</a>
               </h3>
@@ -402,6 +428,7 @@ function Story({
               My experience <ArrowUpRight size={15} />
             </button>
           </div>
+          <PageTurns />
           <a className="down" href="#contact">
             Contact
             <ChevronDown />
@@ -411,23 +438,23 @@ function Story({
       <section id="contact" className="page" aria-label="Contact">
         <div className="spread harbor-page">
           <div className="outro">
-            <p className="location">{availability}</p>
             <h2>Let’s talk</h2>
+            <p className="location">{availability}</p>
             <div className="email">
-              <a href={'mailto:' + PROFILE.email}>{PROFILE.email}</a>
+              <a href={'mailto:' + PROFILE.email}><Mail size={20} />{PROFILE.email}</a>
               <CopyEmail />
             </div>
             <div className="choices">
+              <Socials profilesOnly />
               <DownloadCV />
-              <a className="under" href="#main">
-                Back to the start
-                <ArrowUp size={17} />
-              </a>
             </div>
-            <Socials />
+            <a className="under" href="#main">
+              Back to the start <ArrowUp size={17} />
+            </a>
           </div>
         </div>
       </section>
+      <span className="sr" aria-live="polite" data-announcement />
     </div>
   )
 }

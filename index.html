@@ -2,13 +2,94 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#191613" />
     <link rel="icon" href="/mark.svg" />
     <title>Om Apar | AI/ML Engineer</title>
     <!--metadata-->
+    <style>
+      #opening {
+        position: fixed; inset: 0; z-index: 20;
+        background: radial-gradient(ellipse at center, #183144, #08131e 70%);
+        color: #fff9ee; transition: opacity .28s;
+      }
+      #opening:not([hidden]) { display: grid; place-content: center; justify-items: center }
+      #opening.ready { opacity: 0; pointer-events: none }
+      #opening svg { width: clamp(104px, 18vmin, 158px); overflow: visible }
+      #opening b {
+        width: 100%; height: 2px; background: #f8d19835; margin-top: 22px;
+      }
+      #opening b::after {
+        content: ''; display: block; height: 100%; background: #ffda99;
+        box-shadow: 0 0 9px #ffb753; transform-origin: left;
+        transform: scaleX(var(--loaded, 0)); transition: transform .15s;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #opening .runner { animation: stride .34s ease-in-out infinite }
+        #opening .leg { transform-origin: 59px 65px; animation: run .68s ease-in-out infinite }
+        #opening .boot { transform-origin: 59px 83px; animation: bend .68s ease-in-out infinite }
+        #opening .arm { transform-origin: 66px 45px; animation: swing .68s ease-in-out infinite }
+        #opening .far, #opening .far .boot { animation-delay: -.34s }
+        #opening .cape { transform-origin: 66px 43px; animation: flutter .34s ease-in-out infinite alternate }
+        #opening .track { animation: race .34s linear infinite }
+        #opening .spark { animation: lift 2.4s ease-out infinite }
+      }
+      @keyframes stride { 50% { transform: translateY(-4px) } }
+      @keyframes run { 0%,100% { transform: rotate(34deg) } 50% { transform: rotate(-66deg) } }
+      @keyframes bend {
+        0%,100% { transform: rotate(34deg) } 25% { transform: rotate(92deg) }
+        50% { transform: rotate(54deg) } 75% { transform: rotate(12deg) }
+      }
+      @keyframes swing { 0%,100% { transform: rotate(-67deg) } 50% { transform: rotate(55deg) } }
+      @keyframes flutter { to { transform: rotate(9deg) scaleX(.93) } }
+      @keyframes race { to { stroke-dashoffset: 16 } }
+      @keyframes lift { 0%,100% { opacity: 0 } 30% { opacity: 1 } 100% { transform: translate(10px,-46px) } }
+    </style>
   </head>
   <body>
+    <div id="opening" hidden role="status" aria-label="Loading portfolio">
+      <svg viewBox="0 0 120 120" aria-hidden="true" fill="currentColor">
+        <defs>
+          <clipPath id="disc"><circle cx="60" cy="60" r="56" /></clipPath>
+        </defs>
+        <circle cx="60" cy="60" r="59" stroke="#edcc8a" stroke-width=".8" fill="none"/>
+        <circle cx="60" cy="60" r="56" fill="#091420" stroke="#ffe3af55"/>
+        <g clip-path="url(#disc)">
+          <g class="runner">
+            <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <g class="leg far" color="#b7c2c7">
+                <path d="M59 65V83" stroke-width="10"/>
+                <path class="boot" d="M59 83V100H66" stroke-width="6"/>
+              </g>
+              <path class="arm far" d="M66 45L65 60L79 56" color="#b7c2c7" stroke-width="6"/>
+              <g class="leg">
+                <path d="M59 65V83" stroke-width="10"/>
+                <path class="boot" d="M59 83V100H66" stroke-width="6"/>
+              </g>
+            </g>
+            <path class="cape" d="M68 40Q57 34 44 40T14 39L23 46L16 48Q35 57 42 51L32 57Q50 59 65 47Z"/>
+            <path d="M69 43L70 37L65 32L67 30L64 29L69 26L67 23Q75 19 82 25L86 31L82 30L82 34L84 37L81 37L78 42L74 41L72 46L72 53L65 71L51 66L56 52L60 42Z"/>
+            <path class="arm" d="M66 45L65 60L79 56" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <path d="M16 103H104" stroke="#ffe3af"/>
+          <path class="track" d="M16 106H105" stroke="#ffce80" stroke-dasharray="10 6"/>
+        </g>
+        <g fill="#ffce80">
+          <circle class="spark" cx="12" cy="86" r="1.2"/>
+          <circle class="spark" cx="33" cy="80" r=".9" style="animation-delay:-1s"/>
+          <circle class="spark" cx="103" cy="70" r="1" style="animation-delay:-.5s"/>
+          <circle class="spark" cx="86" cy="84" r=".8" style="animation-delay:-1.5s"/>
+        </g>
+      </svg>
+      <b></b>
+    </div>
+    <script>
+      if (location.pathname === '/') {
+        const screen = document.getElementById('opening')
+        setTimeout(() => { if (!screen.classList.contains('ready')) screen.hidden = false }, 150)
+        setTimeout(() => screen.remove(), 8000)
+      }
+    </script>
     <div id="root"><!--content--></div>
     <script type="module" src="/web/main.tsx"></script>
   </body>

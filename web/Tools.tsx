@@ -12,7 +12,7 @@ export function DownloadCV() {
     </a>
   )
 }
-export function Socials() {
+export function Socials({ profilesOnly = false }: { profilesOnly?: boolean }) {
   return (
     <div className="socials">
       <a href={PROFILE.github} aria-label="GitHub">
@@ -28,9 +28,9 @@ export function Socials() {
           />
         </svg>
       </a>
-      <a href={'mailto:' + PROFILE.email} aria-label="Email Om">
+      {!profilesOnly && <a href={'mailto:' + PROFILE.email} aria-label="Email Om">
         <Mail />
-      </a>
+      </a>}
     </div>
   )
 }

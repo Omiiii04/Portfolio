@@ -1,318 +1,283 @@
 import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { passage } from './passage'
-
-const clamp = (x: number) => Math.max(0, Math.min(1, x))
+import { chapterPages } from './pages'
+import { chapters } from './chapters'
+import { opening } from './opening'
 
 export function directRide(root: HTMLElement, change: (i: number) => void) {
-  const pages = Array.from(root.querySelectorAll<HTMLElement>('.page'))
-  const art = pages.map((p) => p.querySelector<HTMLElement>('.spread')!)
-  gsap.registerPlugin(ScrollTrigger)
+  const pages = Array.from(root.querySelectorAll<HTMLElement>('.page'), chapterPages)
+  const announcement = root.querySelector<HTMLElement>('[data-announcement]')!
   const world = passage(root)
   const still = matchMedia('(prefers-reduced-motion: reduce)')
-  let starts: number[] = [],
-    heights: number[] = []
-  let h = 0,
-    w = 0,
-    last = -1,
-    origin = 0,
-    direction = 0
-  let touching = false,
-    idle = 0,
-    frame = 0,
-    previousTime = 0
+  const controller = new AbortController()
+  const { signal } = controller
+  const dialog = () => !!document.querySelector('dialog[open]')
+  let current = 0
   let flight: gsap.core.Tween | undefined
-  let progress = 0,
-    target = 0,
-    velocity = 0
-  let smooth = false,
-    previousY = 0,
-    autoY = 0
+  let destination = 0
+  let destinationPage = 0
+  let anchor: HTMLElement | undefined
+  let linkedEntry: HTMLElement | undefined
+  let originalPage = 0
+  let gesture = 0
+  let lastWheel = -Infinity
+  let wheelSum = 0
 
-  // Long chapters have a native reading range before the next camera move.
-  function position(y: number) {
-    let p = 0
-    for (let i = 1; i < starts.length; i++) p += clamp((y + h - starts[i]) / h)
-    return p
+  function targetFor(hash: string) {
+    const el = document.getElementById(hash.slice(1))
+    const index = pages.findIndex((p) => p.section.contains(el))
+    return index < 0 || !el ? undefined : { index, el }
   }
 
-  function paint() {
-    const chapter = Math.round(progress)
-    world.draw(still.matches ? chapter : progress, still.matches)
-    if (!still.matches) placePanels()
-    if (chapter !== last) {
-      last = chapter
-      change(chapter)
+  function activate(i: number) {
+    current = i
+    change(i)
+    const page = pages[i]
+    for (const p of pages) {
+      p.section.inert = p !== page
+      p.spread.style.opacity = p === page ? '1' : '0'
+      p.spread.style.transform = ''
     }
+    world.draw(i, false)
+    root.dataset.stop = chapters[i].id
+    delete root.dataset.moving
+    announcement.textContent = chapters[i].name +
+      (page.count > 1 ? ', page ' + (page.index + 1) + ' of ' + page.count : '')
   }
 
-  function placePanels() {
-    for (let i = 0; i < art.length; i++) {
-      const el = art[i],
-        delta = progress - i
-      const fade = clamp(1 - Math.abs(delta) / 0.31)
-      const opacity = fade * fade * (3 - 2 * fade)
-      if (!opacity && el.style.opacity === '0') continue
-      // Compensate for the native scroll only while the camera catches up.
-      const offset = h * (target - progress + delta * 0.77)
-      el.style.transform = 'translate3d(0,' + offset + 'px,0)'
-      el.style.opacity = String(opacity)
-      el.style.pointerEvents = opacity < 0.55 ? 'none' : ''
-    }
-  }
-
-  // Exact critically damped spring. A new wheel tick redirects the same
-  // playhead without throwing away its velocity or replaying a timeline.
-  function advance(now: number) {
-    frame = 0
-    const dt = Math.max(0, (now - previousTime) / 1000)
-    previousTime = now
-    const omega = 10,
-      decay = Math.exp(-omega * dt)
-    const error = progress - target
-    const slope = velocity + omega * error
-    progress = target + (error + slope * dt) * decay
-    velocity = (velocity - omega * slope * dt) * decay
-    if (Math.abs(progress - target) * h < 0.5 && Math.abs(velocity) < 0.01) {
-      progress = target
-      velocity = 0
-    } else frame = requestAnimationFrame(advance)
-    paint()
-  }
-
-  function sync(immediate = false) {
-    target = position(scrollY)
-    if (immediate || still.matches || !smooth || Math.abs(target - progress) > 1) {
-      cancelAnimationFrame(frame)
-      frame = velocity = 0
-      progress = target
-      paint()
-    } else if (progress !== target) {
-      // Offset the native scroll in this frame, before the next camera tick.
-      placePanels()
-      if (frame) return
-      previousTime = performance.now()
-      frame = requestAnimationFrame(advance)
-    }
-  }
-
-  function stop() {
+  function land() {
     flight?.kill()
     flight = undefined
-    window.clearTimeout(idle)
+    const next = pages[destination]
+    next.show(destinationPage)
+    anchor = linkedEntry ?? next.first
+    activate(destination)
   }
 
-  function measure() {
-    const next = pages.map((p) => p.offsetHeight)
-    if (h === innerHeight && w === innerWidth && next.every((size, i) => size === heights[i])) return
-    const oldIndex = starts.indexOf(Math.round(scrollY))
-    const destination = flight ? starts.indexOf(origin) : -1
-    const boundary = flight ? starts.indexOf(origin + h) : -1
-    const moving = touching || !!frame
-    stop()
-    h = innerHeight
-    w = innerWidth
-    heights = next
-    starts = pages.map((p) => p.offsetTop)
-    world.resize()
-    if (oldIndex > 0) window.scrollTo({ top: starts[oldIndex], behavior: 'instant' })
-    previousY = origin = scrollY
-    sync(true)
-    if (destination >= 0) fly(starts[destination])
-    else if (boundary > 0) fly(starts[boundary] - h)
-    else if (moving) settle()
-  }
-
-  function fly(end: number) {
-    stop()
-    autoY = scrollY
-    const camera = { y: autoY }
-    smooth = true
-    direction = 0
-    origin = end
+  function travel(to: number, page = 0, focus = false, target?: HTMLElement) {
+    if (flight) land()
+    linkedEntry = target
+    const from = current
+    const outgoing = pages[from]
+    const incoming = pages[to]
+    const turn = from === to
+    if (turn && outgoing.index === page) {
+      anchor = target ?? outgoing.first
+      outgoing.body.scrollTop = 0
+      if (focus) outgoing.section.focus({ preventScroll: true })
+      return
+    }
+    originalPage = outgoing.index
+    const sign = turn ? Math.sign(page - outgoing.index) : Math.sign(to - from)
+    destination = to
+    destinationPage = page
+    root.dataset.moving = 'true'
+    delete root.dataset.stop
+    if (!turn) {
+      incoming.show(page)
+      outgoing.section.inert = true
+    }
+    const camera = { t: 0 }
     flight = gsap.to(camera, {
-      y: end,
-      duration: 0.5,
+      t: 1,
+      duration: turn ? 0.3 : 0.7,
       ease: 'power1.inOut',
-      onUpdate: () => {
-        autoY = Math.round(camera.y)
-        window.scrollTo({ top: autoY, behavior: 'instant' })
+      onUpdate() {
+        const t = camera.t
+        if (turn) {
+          const visible = t >= 0.5 ? page : originalPage
+          if (incoming.index !== visible) incoming.show(visible)
+          incoming.spread.style.opacity = String(Math.abs(2 * t - 1))
+          incoming.spread.style.transform =
+            'translateY(' + sign * (t < 0.5 ? -t : 1 - t) * 48 + 'px)'
+        } else {
+          world.draw(from + (to - from) * t, false)
+          outgoing.spread.style.opacity = String(Math.max(0, 1 - t * 3))
+          incoming.spread.style.opacity = String(Math.max(0, 3 * t - 2))
+        }
       },
-      onComplete: () => {
-        flight = undefined
-        settle()
+      onComplete() {
+        land()
+        if (focus) incoming.section.focus({ preventScroll: true })
       },
     })
   }
 
-  function finish() {
-    smooth = false
-    if (touching || still.matches || document.querySelector('dialog[open]')) return
-    const y = scrollY
-    for (let j = 1; j < starts.length; j++) {
-      const end = starts[j],
-        start = end - h
-      if (y <= start + 1 || y >= end - 1) continue
-      const distance = Math.abs(y - origin)
-      const forward = distance > 28 && distance < h / 2 ? y > origin : y - start > h / 2
-      fly(forward ? end : start)
-      return
-    }
-    origin = y
-    direction = 0
-  }
-
-  function settle() {
-    window.clearTimeout(idle)
-    if (!touching && !still.matches && !flight) idle = window.setTimeout(finish, 125)
-  }
-
-  function scroll() {
-    // A passive wheel event may arrive after Chrome has already scrolled.
-    // Determine intent from the observed displacement, not the event timing.
-    const y = scrollY
-    if (flight && Math.abs(y - autoY) > 1) stop()
-    const sign = Math.sign(y - previousY)
-    if (!flight && sign) {
-      if (sign !== direction) origin = previousY
-      direction = sign
-      if (!Number.isInteger(position(y))) smooth = true
-    }
-    previousY = y
-    sync()
-    settle()
-  }
-
-  function wheel(event: WheelEvent) {
-    if (still.matches || event.ctrlKey || !event.deltaY || document.querySelector('dialog[open]')) return
+  function step(sign: number) {
     if (flight) {
-      origin = previousY = autoY
-      direction = 0
-      stop()
+      const direction = Math.sign(destination - current || destinationPage - originalPage)
+      if (direction === sign) {
+        flight.play()
+        return
+      }
+      flight.reverse()
+      flight.eventCallback('onReverseComplete', () => {
+        flight = undefined
+        pages[current].show(originalPage)
+        activate(current)
+      })
+      return
     }
-    smooth = true
-    settle()
+    const active = pages[current]
+    const next = active.index + sign
+    if (next >= 0 && next < active.count) travel(current, next)
+    else {
+      const i = current + sign
+      if (pages[i]) travel(i, sign > 0 ? 0 : pages[i].count - 1)
+    }
   }
-  function hold() {
-    if (document.querySelector('dialog[open]')) return
-    stop()
-    touching = true
-    smooth = true
-    origin = scrollY
+
+  function canRead(direction: number) {
+    const { body } = pages[current]
+    return direction > 0
+      ? body.scrollHeight - body.clientHeight - body.scrollTop > 1
+      : body.scrollTop > 1
   }
-  function release() {
-    if (!touching) return
-    touching = false
-    settle()
+
+  function wheel(e: WheelEvent) {
+    if (still.matches || e.ctrlKey || !e.deltaY || dialog() || e.defaultPrevented ||
+        (e.target instanceof Element && e.target.closest('.ost-player'))) return
+    const sign = Math.sign(e.deltaY)
+    if (canRead(sign) && pages[current].body.contains(e.target as Node)) return
+    e.preventDefault()
+    const now = performance.now()
+    if (now - lastWheel > 160 || Math.sign(wheelSum) !== sign) {
+      gesture = 0
+      wheelSum = 0
+    }
+    lastWheel = now
+    wheelSum += e.deltaY * (e.deltaMode ? 40 : 1)
+    if (gesture || Math.abs(wheelSum) < 28) return
+    gesture = sign
+    if (canRead(sign)) pages[current].body.scrollBy(0, wheelSum)
+    else step(sign)
   }
-  function keys(event: KeyboardEvent) {
-    if (!['Home', 'End', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ', 'Tab'].includes(event.key))
+
+  let start: Touch | undefined
+  let reading = false
+  function touchStart(e: TouchEvent) {
+    start = undefined
+    if (still.matches || dialog() || e.touches.length !== 1 ||
+        (e.target instanceof Element && e.target.closest('.ost-player'))) return
+    start = e.touches[0]
+    reading = false
+  }
+  function touchMove(e: TouchEvent) {
+    if (!start || reading || e.touches.length !== 1 || dialog()) return
+    const dy = start.clientY - e.touches[0].clientY
+    if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(start.clientX - e.touches[0].clientX)) return
+    if (canRead(dy)) {
+      reading = true
       return
-    if (document.querySelector('dialog[open]')) return
-    stop()
-    smooth = false
-    origin = scrollY
-    settle()
+    }
+    if (e.cancelable) e.preventDefault()
+    if (Math.abs(dy) >= 44) {
+      start = undefined
+      step(Math.sign(dy))
+    }
   }
-  function motionPreference() {
-    stop()
-    smooth = false
-    for (const el of art) el.removeAttribute('style')
-    sync(true)
-    settle()
-  }
-  function focus(event: FocusEvent) {
-    if (
-      still.matches ||
-      !(event.target instanceof HTMLElement) ||
-      !event.target.matches(':focus-visible')
-    )
+
+  function keys(e: KeyboardEvent) {
+    if (still.matches || dialog() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey ||
+        (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]'))) return
+    if (e.key === ' ' && e.target instanceof Element && e.target.closest('button')) return
+    if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault()
+      if (!e.repeat) travel(e.key === 'Home' ? 0 : pages.length - 1, 0, true)
       return
-    const section = event.target.closest('.page')
-    const j = pages.indexOf(section as HTMLElement)
-    if (j === -1) return
-    const low = starts[j],
-      high = low + heights[j] - innerHeight
-    const top = Math.max(low, Math.min(scrollY, high))
-    if (Math.abs(scrollY - top) > 1) window.scrollTo({ top, behavior: 'instant' })
+    }
+    if (!['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' '].includes(e.key)) return
+    e.preventDefault()
+    const sign = e.key.endsWith('Up') || (e.key === ' ' && e.shiftKey) ? -1 : 1
+    if (canRead(sign)) {
+      const body = pages[current].body
+      body.scrollBy(0, sign * (e.key.startsWith('Arrow') ? 45 : body.clientHeight * 0.85))
+    } else if (!e.repeat) step(sign)
   }
-  // The visible text moves independently of its page during a transition.
-  // Keep nested links within the chapter's fully readable scroll range.
-  function followLink() {
-    const target = document.getElementById(location.hash.slice(1))
-    const section = target?.closest<HTMLElement>('.page')
-    if (!target || !section) return
-    const i = pages.indexOf(section)
-    if (i < 0) return
-    stop()
-    const offset =
-      target === section ? 0 : target.getBoundingClientRect().top - art[i].getBoundingClientRect().top
-    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 90
-    origin = starts[i] + Math.max(0, Math.min(heights[i] - innerHeight, offset - margin))
-    window.scrollTo({ top: origin, behavior: 'instant' })
-    previousY = scrollY
-    direction = 0
-    smooth = false
-    sync(true)
-  }
-  function followClick(event: MouseEvent) {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.altKey
-    )
-      return
-    const link = event.target instanceof Element && event.target.closest('a')
-    if (!link || link.origin !== location.origin || link.pathname !== location.pathname || !link.hash)
-      return
-    const target = document.getElementById(link.hash.slice(1))
+
+  function follow(hash: string, focus = false) {
+    const target = targetFor(hash || '#main')
     if (!target) return
-    const i = pages.indexOf(target)
-    // Play the whole transition for adjacent stops. Distant links jump directly.
-    if (i >= 0 && event.detail > 0 && !still.matches && Math.abs(i - last) === 1) {
-      event.preventDefault()
-      stop()
-      if (location.hash !== link.hash) history.pushState(null, '', link.hash)
-      origin = starts[i]
-      fly(origin)
-    } else if (link.hash === location.hash) {
-      event.preventDefault()
-      followLink()
+    const { el, index } = target
+    travel(index, pages[index].locate(el), focus, el)
+  }
+
+  function click(e: MouseEvent) {
+    if (still.matches || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey ||
+        e.shiftKey || e.altKey || !(e.target instanceof Element)) return
+    const button = e.target.closest<HTMLElement>('[data-step]')
+    if (button) {
+      if (!flight) step(Number(button.dataset.step))
+      return
+    }
+    const a = e.target.closest('a')
+    if (!a || a.origin !== location.origin || a.pathname !== location.pathname || !a.hash ||
+        !targetFor(a.hash)) return
+    e.preventDefault()
+    if (a.hash !== location.hash) history.pushState(null, '', a.hash)
+    follow(a.hash, e.detail === 0)
+  }
+
+  function read() {
+    if (!still.matches) return
+    const i = pages.reduce((index, page, n) =>
+      page.section.getBoundingClientRect().top <= innerHeight / 2 ? n : index, 0)
+    current = i
+    anchor = Array.from(pages[i].body.querySelectorAll<HTMLElement>('[data-entry]'))
+      .find((entry) => entry.getBoundingClientRect().bottom > innerHeight * 0.4)
+    change(i)
+    world.draw(i, true)
+  }
+
+  function measure() {
+    if (signal.aborted) return
+    if (flight) land()
+    world.resize()
+    if (still.matches) return read()
+    pages.forEach((p, i) => p.measure(i === current ? anchor : p.first))
+    activate(current)
+  }
+
+  function mode() {
+    if (flight) land()
+    root.classList.toggle('deck', !still.matches)
+    if (still.matches) {
+      delete root.dataset.stop
+      pages.forEach((p) => p.reset())
+      world.resize()
+      const target = anchor || pages[current].section
+      target.scrollIntoView({ block: 'start', behavior: 'instant' })
+      read()
+    } else {
+      window.scrollTo(0, 0)
+      measure()
     }
   }
-  measure()
+
+  const initial = targetFor(location.hash)
+  current = initial?.index ?? 0
+  anchor = initial?.el
+  for (const p of pages) p.section.tabIndex = -1
+  mode()
+  opening(root, current, world.scout, signal)
+  document.fonts.ready.then(measure)
   const observer = new ResizeObserver(measure)
-  pages.forEach((p) => observer.observe(p))
-  const trigger = ScrollTrigger.create({
-    trigger: root,
-    start: 'top top',
-    end: 'bottom bottom',
-    onUpdate: scroll,
-    onRefresh: measure,
-  })
-  const controller = new AbortController()
-  const { signal } = controller
-  followLink()
-  if (location.hash) window.addEventListener('load', followLink, { once: true, signal })
-  window.addEventListener('hashchange', followLink, { signal })
-  document.addEventListener('click', followClick, { signal })
-  window.addEventListener('wheel', wheel, { passive: true, signal })
-  window.addEventListener('keydown', keys, { signal })
+  observer.observe(root.querySelector('.world')!)
   window.addEventListener('resize', measure, { signal })
-  window.addEventListener('touchstart', hold, { passive: true, signal })
-  window.addEventListener('touchend', release, { signal })
-  window.addEventListener('touchcancel', release, { signal })
-  root.addEventListener('focusin', focus, { signal })
-  still.addEventListener('change', motionPreference, { signal })
+  window.addEventListener('scroll', read, { passive: true, signal })
+  window.addEventListener('hashchange', () => {
+    if (!still.matches) follow(location.hash)
+  }, { signal })
+  document.addEventListener('click', click, { signal })
+  window.addEventListener('wheel', wheel, { passive: false, signal })
+  window.addEventListener('touchstart', touchStart, { passive: true, signal })
+  window.addEventListener('touchmove', touchMove, { passive: false, signal })
+  window.addEventListener('keydown', keys, { signal })
+  still.addEventListener('change', mode, { signal })
   return () => {
     controller.abort()
-    stop()
-    cancelAnimationFrame(frame)
-    trigger.kill()
-    world.destroy()
     observer.disconnect()
+    flight?.kill()
+    world.destroy()
   }
 }
